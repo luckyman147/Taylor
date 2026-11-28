@@ -32,14 +32,25 @@ interface ResumeFormProps {
   resumeData: ResumeData;
   onUpdate: (data: ResumeData) => void;
   outputLanguage: string;
+  /** Show only this section (expanded). Unknown ids fall back to the first section. */
+  activeSectionId?: string;
 }
 
-export const ResumeForm: React.FC<ResumeFormProps> = ({ resumeData, onUpdate, outputLanguage }) => {
+export const ResumeForm: React.FC<ResumeFormProps> = ({
+  resumeData,
+  onUpdate,
+  outputLanguage,
+  activeSectionId,
+}) => {
   const { t } = useTranslations();
 
   // Use getAllSections for form - shows ALL sections including hidden ones
   // (Hidden sections are editable but marked with visual indicator)
   const allSections = getAllSections(resumeData);
+  const focused = activeSectionId !== undefined;
+  const visibleSections = focused
+    ? [allSections.find((s) => s.id === activeSectionId) ?? allSections[0]].filter(Boolean)
+    : allSections;
 
   // Handle section metadata updates
   const handleSectionMetaUpdate = (sections: SectionMeta[]) => {
@@ -193,6 +204,7 @@ export const ResumeForm: React.FC<ResumeFormProps> = ({ resumeData, onUpdate, ou
         onDelete={() => handleDelete(section.id)}
         onToggleVisibility={() => handleToggleVisibility(section.id)}
         canDelete={isPersonalInfo ? false : true}
+        defaultExpanded={focused}
       >
         {renderContent()}
       </SectionHeader>
@@ -267,6 +279,7 @@ export const ResumeForm: React.FC<ResumeFormProps> = ({ resumeData, onUpdate, ou
         onDelete={() => handleDelete(section.id)}
         onToggleVisibility={() => handleToggleVisibility(section.id)}
         canDelete={true}
+        defaultExpanded={focused}
       >
         {renderContent()}
       </SectionHeader>
@@ -275,7 +288,7 @@ export const ResumeForm: React.FC<ResumeFormProps> = ({ resumeData, onUpdate, ou
 
   return (
     <div className="space-y-4 pb-16">
-      {allSections.map((section) => {
+      {visibleSections.map((section) => {
         const sectionContent = section.isDefault
           ? renderDefaultSection(section)
           : renderCustomSection(section);

@@ -29,6 +29,8 @@ interface SectionHeaderProps {
   onDelete: () => void;
   onToggleVisibility: () => void;
   canDelete: boolean;
+  /** Start expanded (used when a single section is focused). */
+  defaultExpanded?: boolean;
   children?: React.ReactNode;
 }
 
@@ -77,10 +79,11 @@ export const SectionHeader: React.FC<SectionHeaderProps> = ({
   onDelete,
   onToggleVisibility,
   canDelete,
+  defaultExpanded,
   children,
 }) => {
   const { t } = useTranslations();
-  const [isExpanded, setIsExpanded] = useState(false);
+  const [isExpanded, setIsExpanded] = useState(defaultExpanded ?? false);
   const [isEditing, setIsEditing] = useState(false);
   const [editedName, setEditedName] = useState(section.displayName);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
