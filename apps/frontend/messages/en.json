@@ -911,6 +911,55 @@
       "loading": "Loading your awards...",
       "loadError": "Could not load your awards.",
       "retry": "Retry"
+    },
+    "redesign": {
+      "rail": {
+        "title": "Sections",
+        "addSection": "Add section",
+        "progress": "{done} of {total} complete",
+        "hidden": "Hidden"
+      },
+      "topbar": {
+        "documents": "Documents",
+        "generate": "Generate",
+        "more": "More actions",
+        "download": "Download",
+        "preview": "Preview",
+        "saved": "Saved",
+        "modeTailor": "Tailor",
+        "saveAsMaster": "Save as master"
+      },
+      "match": {
+        "title": "Match with this job",
+        "addKeywords": "Add {count} keywords to reach 90",
+        "strong": "Strong match for this job",
+        "noJob": "Add a job description to see your match",
+        "details": "Details",
+        "hide": "Hide",
+        "addKeyword": "Add {keyword}",
+        "overall": "Overall",
+        "completeness": "Section completeness",
+        "numbers": "Bullets with numbers",
+        "verbs": "Action verbs",
+        "keywords": "Keyword match"
+      },
+      "tailor": {
+        "title": "Tailor to this job",
+        "subtitle": "These changes would raise your match the most.",
+        "noJob": "Add a job description to get tailoring suggestions.",
+        "fixKeywords": "Add {count} missing keywords",
+        "fixNumbers": "Add numbers to {count} bullets",
+        "fixSummary": "Make your summary specific to this job",
+        "goTo": "Go to {section}"
+      },
+      "editor": {
+        "emptyTitle": "Start your resume",
+        "emptyBody": "Import a resume or fill in your details to begin.",
+        "bulletNeedsNumber": "No number here. Add a result, like time saved or team size."
+      },
+      "design": {
+        "advanced": "Advanced: fonts, margins, bullets, page size"
+      }
     }
   },
   "enrichment": {

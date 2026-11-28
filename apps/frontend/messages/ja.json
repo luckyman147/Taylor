@@ -911,6 +911,55 @@
       "loading": "受賞歴を読み込み中...",
       "loadError": "受賞歴を読み込めませんでした。",
       "retry": "再試行"
+    },
+    "redesign": {
+      "rail": {
+        "title": "セクション",
+        "addSection": "セクションを追加",
+        "progress": "{total}件中{done}件完了",
+        "hidden": "非表示"
+      },
+      "topbar": {
+        "documents": "ドキュメント",
+        "generate": "生成",
+        "more": "その他の操作",
+        "download": "ダウンロード",
+        "preview": "プレビュー",
+        "saved": "保存済み",
+        "modeTailor": "最適化",
+        "saveAsMaster": "マスターとして保存"
+      },
+      "match": {
+        "title": "この求人との一致度",
+        "addKeywords": "キーワードを{count}件追加すると90に到達します",
+        "strong": "この求人によく一致しています",
+        "noJob": "求人情報を追加すると一致度が表示されます",
+        "details": "詳細",
+        "hide": "閉じる",
+        "addKeyword": "{keyword}を追加",
+        "overall": "総合",
+        "completeness": "セクションの充足度",
+        "numbers": "数値入りの箇条書き",
+        "verbs": "アクション動詞",
+        "keywords": "キーワード一致"
+      },
+      "tailor": {
+        "title": "この求人に最適化",
+        "subtitle": "次の変更で一致度が最も上がります。",
+        "noJob": "求人情報を追加すると提案が表示されます。",
+        "fixKeywords": "不足キーワードを{count}件追加",
+        "fixNumbers": "{count}件の箇条書きに数値を追加",
+        "fixSummary": "要約をこの求人向けに具体化",
+        "goTo": "{section}へ移動"
+      },
+      "editor": {
+        "emptyTitle": "履歴書を始めましょう",
+        "emptyBody": "履歴書をインポートするか、情報を入力してください。",
+        "bulletNeedsNumber": "数値がありません。削減時間やチーム規模などの成果を追加してください。"
+      },
+      "design": {
+        "advanced": "詳細設定：フォント、余白、箇条書き、ページサイズ"
+      }
     }
   },
   "enrichment": {

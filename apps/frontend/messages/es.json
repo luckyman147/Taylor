@@ -911,6 +911,55 @@
       "loading": "Cargando tus premios...",
       "loadError": "No se pudieron cargar tus premios.",
       "retry": "Reintentar"
+    },
+    "redesign": {
+      "rail": {
+        "title": "Secciones",
+        "addSection": "Añadir sección",
+        "progress": "{done} de {total} completas",
+        "hidden": "Oculta"
+      },
+      "topbar": {
+        "documents": "Documentos",
+        "generate": "Generar",
+        "more": "Más acciones",
+        "download": "Descargar",
+        "preview": "Vista previa",
+        "saved": "Guardado",
+        "modeTailor": "Adaptar",
+        "saveAsMaster": "Guardar como maestro"
+      },
+      "match": {
+        "title": "Coincidencia con este empleo",
+        "addKeywords": "Añade {count} palabras clave para llegar a 90",
+        "strong": "Buena coincidencia con este empleo",
+        "noJob": "Añade una descripción del puesto para ver tu coincidencia",
+        "details": "Detalles",
+        "hide": "Ocultar",
+        "addKeyword": "Añadir {keyword}",
+        "overall": "General",
+        "completeness": "Secciones completas",
+        "numbers": "Viñetas con cifras",
+        "verbs": "Verbos de acción",
+        "keywords": "Palabras clave"
+      },
+      "tailor": {
+        "title": "Adaptar a este empleo",
+        "subtitle": "Estos cambios mejorarían más tu coincidencia.",
+        "noJob": "Añade una descripción del puesto para recibir sugerencias.",
+        "fixKeywords": "Añade {count} palabras clave que faltan",
+        "fixNumbers": "Añade cifras a {count} viñetas",
+        "fixSummary": "Haz tu resumen específico para este empleo",
+        "goTo": "Ir a {section}"
+      },
+      "editor": {
+        "emptyTitle": "Empieza tu currículum",
+        "emptyBody": "Importa un currículum o completa tus datos para empezar.",
+        "bulletNeedsNumber": "Sin cifras. Añade un resultado, como tiempo ahorrado o tamaño del equipo."
+      },
+      "design": {
+        "advanced": "Avanzado: fuentes, márgenes, viñetas, tamaño de página"
+      }
     }
   },
   "enrichment": {

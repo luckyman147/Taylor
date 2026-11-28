@@ -911,6 +911,55 @@
       "loading": "正在加载您的奖项...",
       "loadError": "无法加载您的奖项。",
       "retry": "重试"
+    },
+    "redesign": {
+      "rail": {
+        "title": "板块",
+        "addSection": "添加板块",
+        "progress": "已完成 {done}/{total}",
+        "hidden": "已隐藏"
+      },
+      "topbar": {
+        "documents": "文档",
+        "generate": "生成",
+        "more": "更多操作",
+        "download": "下载",
+        "preview": "预览",
+        "saved": "已保存",
+        "modeTailor": "定制",
+        "saveAsMaster": "另存为主简历"
+      },
+      "match": {
+        "title": "与该职位的匹配度",
+        "addKeywords": "再添加 {count} 个关键词即可达到 90",
+        "strong": "与该职位高度匹配",
+        "noJob": "添加职位描述以查看匹配度",
+        "details": "详情",
+        "hide": "收起",
+        "addKeyword": "添加 {keyword}",
+        "overall": "综合",
+        "completeness": "板块完整度",
+        "numbers": "含数字的要点",
+        "verbs": "行动动词",
+        "keywords": "关键词匹配"
+      },
+      "tailor": {
+        "title": "针对该职位定制",
+        "subtitle": "以下修改最能提升匹配度。",
+        "noJob": "添加职位描述即可获得定制建议。",
+        "fixKeywords": "添加 {count} 个缺失关键词",
+        "fixNumbers": "为 {count} 条要点添加数字",
+        "fixSummary": "让个人简介更贴合该职位",
+        "goTo": "前往{section}"
+      },
+      "editor": {
+        "emptyTitle": "开始你的简历",
+        "emptyBody": "导入简历或填写信息即可开始。",
+        "bulletNeedsNumber": "缺少数字。请补充成果，例如节省的时间或团队规模。"
+      },
+      "design": {
+        "advanced": "高级：字体、边距、项目符号、页面大小"
+      }
     }
   },
   "enrichment": {

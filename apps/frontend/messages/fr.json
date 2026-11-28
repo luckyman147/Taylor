@@ -911,6 +911,55 @@
       "loading": "Chargement de vos récompenses...",
       "loadError": "Impossible de charger vos récompenses.",
       "retry": "Réessayer"
+    },
+    "redesign": {
+      "rail": {
+        "title": "Sections",
+        "addSection": "Ajouter une section",
+        "progress": "{done} sur {total} complètes",
+        "hidden": "Masquée"
+      },
+      "topbar": {
+        "documents": "Documents",
+        "generate": "Générer",
+        "more": "Plus d’actions",
+        "download": "Télécharger",
+        "preview": "Aperçu",
+        "saved": "Enregistré",
+        "modeTailor": "Adapter",
+        "saveAsMaster": "Enregistrer comme maître"
+      },
+      "match": {
+        "title": "Correspondance avec ce poste",
+        "addKeywords": "Ajoutez {count} mots-clés pour atteindre 90",
+        "strong": "Bonne correspondance avec ce poste",
+        "noJob": "Ajoutez une description de poste pour voir votre correspondance",
+        "details": "Détails",
+        "hide": "Masquer",
+        "addKeyword": "Ajouter {keyword}",
+        "overall": "Global",
+        "completeness": "Sections complètes",
+        "numbers": "Puces chiffrées",
+        "verbs": "Verbes d’action",
+        "keywords": "Mots-clés"
+      },
+      "tailor": {
+        "title": "Adapter à ce poste",
+        "subtitle": "Ces changements amélioreraient le plus votre correspondance.",
+        "noJob": "Ajoutez une description de poste pour obtenir des suggestions.",
+        "fixKeywords": "Ajoutez {count} mots-clés manquants",
+        "fixNumbers": "Ajoutez des chiffres à {count} puces",
+        "fixSummary": "Rendez votre résumé spécifique à ce poste",
+        "goTo": "Aller à {section}"
+      },
+      "editor": {
+        "emptyTitle": "Commencez votre CV",
+        "emptyBody": "Importez un CV ou renseignez vos informations pour commencer.",
+        "bulletNeedsNumber": "Aucun chiffre. Ajoutez un résultat, comme un temps gagné ou la taille de l’équipe."
+      },
+      "design": {
+        "advanced": "Avancé : polices, marges, puces, taille de page"
+      }
     }
   },
   "enrichment": {

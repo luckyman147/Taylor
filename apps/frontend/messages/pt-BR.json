@@ -911,6 +911,55 @@
       "loading": "Carregando seus prêmios...",
       "loadError": "Não foi possível carregar seus prêmios.",
       "retry": "Tentar novamente"
+    },
+    "redesign": {
+      "rail": {
+        "title": "Seções",
+        "addSection": "Adicionar seção",
+        "progress": "{done} de {total} completas",
+        "hidden": "Oculta"
+      },
+      "topbar": {
+        "documents": "Documentos",
+        "generate": "Gerar",
+        "more": "Mais ações",
+        "download": "Baixar",
+        "preview": "Prévia",
+        "saved": "Salvo",
+        "modeTailor": "Adaptar",
+        "saveAsMaster": "Salvar como mestre"
+      },
+      "match": {
+        "title": "Compatibilidade com esta vaga",
+        "addKeywords": "Adicione {count} palavras-chave para chegar a 90",
+        "strong": "Ótima compatibilidade com esta vaga",
+        "noJob": "Adicione a descrição da vaga para ver sua compatibilidade",
+        "details": "Detalhes",
+        "hide": "Ocultar",
+        "addKeyword": "Adicionar {keyword}",
+        "overall": "Geral",
+        "completeness": "Seções completas",
+        "numbers": "Marcadores com números",
+        "verbs": "Verbos de ação",
+        "keywords": "Palavras-chave"
+      },
+      "tailor": {
+        "title": "Adaptar a esta vaga",
+        "subtitle": "Estas mudanças aumentariam mais sua compatibilidade.",
+        "noJob": "Adicione a descrição da vaga para receber sugestões.",
+        "fixKeywords": "Adicione {count} palavras-chave ausentes",
+        "fixNumbers": "Adicione números a {count} marcadores",
+        "fixSummary": "Deixe seu resumo específico para esta vaga",
+        "goTo": "Ir para {section}"
+      },
+      "editor": {
+        "emptyTitle": "Comece seu currículo",
+        "emptyBody": "Importe um currículo ou preencha seus dados para começar.",
+        "bulletNeedsNumber": "Sem números. Adicione um resultado, como tempo economizado ou tamanho da equipe."
+      },
+      "design": {
+        "advanced": "Avançado: fontes, margens, marcadores, tamanho da página"
+      }
     }
   },
   "enrichment": {

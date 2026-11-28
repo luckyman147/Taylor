@@ -911,6 +911,55 @@
       "loading": "수상 내역을 불러오는 중...",
       "loadError": "수상 내역을 불러올 수 없습니다.",
       "retry": "다시 시도"
+    },
+    "redesign": {
+      "rail": {
+        "title": "섹션",
+        "addSection": "섹션 추가",
+        "progress": "{total}개 중 {done}개 완료",
+        "hidden": "숨김"
+      },
+      "topbar": {
+        "documents": "문서",
+        "generate": "생성",
+        "more": "더 보기",
+        "download": "다운로드",
+        "preview": "미리보기",
+        "saved": "저장됨",
+        "modeTailor": "맞춤화",
+        "saveAsMaster": "마스터로 저장"
+      },
+      "match": {
+        "title": "이 채용 공고와의 일치도",
+        "addKeywords": "키워드 {count}개를 추가하면 90에 도달합니다",
+        "strong": "이 채용 공고와 잘 맞습니다",
+        "noJob": "채용 공고를 추가하면 일치도를 볼 수 있습니다",
+        "details": "상세",
+        "hide": "숨기기",
+        "addKeyword": "{keyword} 추가",
+        "overall": "종합",
+        "completeness": "섹션 완성도",
+        "numbers": "수치가 있는 항목",
+        "verbs": "행동 동사",
+        "keywords": "키워드 일치"
+      },
+      "tailor": {
+        "title": "이 채용 공고에 맞추기",
+        "subtitle": "다음 변경이 일치도를 가장 많이 높입니다.",
+        "noJob": "채용 공고를 추가하면 제안을 받을 수 있습니다.",
+        "fixKeywords": "누락된 키워드 {count}개 추가",
+        "fixNumbers": "항목 {count}개에 수치 추가",
+        "fixSummary": "요약을 이 공고에 맞게 구체화",
+        "goTo": "{section}(으)로 이동"
+      },
+      "editor": {
+        "emptyTitle": "이력서를 시작하세요",
+        "emptyBody": "이력서를 가져오거나 정보를 입력해 시작하세요.",
+        "bulletNeedsNumber": "수치가 없습니다. 절약한 시간이나 팀 규모 같은 성과를 추가하세요."
+      },
+      "design": {
+        "advanced": "고급: 글꼴, 여백, 글머리표, 페이지 크기"
+      }
     }
   },
   "enrichment": {
