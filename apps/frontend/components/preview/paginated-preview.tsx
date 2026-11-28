@@ -9,10 +9,18 @@ import { PageContainer } from './page-container';
 import { usePagination } from './use-pagination';
 import { PAGE_DIMENSIONS, mmToPx, getContentAreaPx } from '@/lib/constants/page-dimensions';
 import { useTranslations } from '@/lib/i18n';
+import { getAllSections } from '@/lib/utils/section-helpers';
+import { buildHeadingMap, findSectionBlocks, resolveSectionId } from '@/lib/utils/preview-section';
 
 interface PaginatedPreviewProps {
   resumeData: ResumeData;
   settings: TemplateSettings;
+  /** Reports the page count once pagination has settled. */
+  onPageCountChange?: (count: number) => void;
+  /** Called with the section id of a clicked block (header = 'personalInfo'). */
+  onSectionClick?: (sectionId: string) => void;
+  /** Section whose blocks are highlighted. */
+  activeSectionId?: string | null;
 }
 
 const MIN_ZOOM = 0.4;
@@ -23,7 +31,13 @@ const ZOOM_STEP = 0.1;
  * PaginatedPreview shows a WYSIWYG preview of the resume with actual page dimensions,
  * margin guides, and automatic pagination.
  */
-export function PaginatedPreview({ resumeData, settings }: PaginatedPreviewProps) {
+export function PaginatedPreview({
+  resumeData,
+  settings,
+  onPageCountChange,
+  onSectionClick,
+  activeSectionId,
+}: PaginatedPreviewProps) {
   const { t } = useTranslations();
   const measurementRef = useRef<HTMLDivElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -70,6 +84,39 @@ export function PaginatedPreview({ resumeData, settings }: PaginatedPreviewProps
     margins: settings.margins,
     measurementRef,
   });
+
+  const headingMap = React.useMemo(
+    () => buildHeadingMap(getAllSections(resumeData), sectionHeadings, additionalSectionLabels),
+    [resumeData, sectionHeadings, additionalSectionLabels]
+  );
+
+  const pagesRef = useRef<HTMLDivElement>(null);
+
+  const handlePagesClick = (e: React.MouseEvent) => {
+    if (!onSectionClick) return;
+    const id = resolveSectionId(e.target as Element, headingMap);
+    if (id) onSectionClick(id);
+  };
+
+  // Mark the active section's blocks on the visible pages (not the hidden measurement copy).
+  useEffect(() => {
+    const root = pagesRef.current;
+    if (!root) return;
+    root.querySelectorAll('[data-section-active]').forEach((el) => el.removeAttribute('data-section-active'));
+    if (!activeSectionId) return;
+    for (const { el, sectionId } of findSectionBlocks(root, headingMap)) {
+      if (sectionId === activeSectionId) el.setAttribute('data-section-active', 'true');
+    }
+  });
+
+  // Report the page count only once pagination has settled, so the builder's
+  // page-fit warning doesn't flicker while the preview is re-measuring.
+  const pageCount = pages.length;
+  useEffect(() => {
+    if (!isCalculating && pageCount > 0) {
+      onPageCountChange?.(pageCount);
+    }
+  }, [isCalculating, pageCount, onPageCountChange]);
 
   // Calculate auto-zoom to fit container width
   const calculateAutoZoom = useCallback(() => {
@@ -186,7 +233,12 @@ export function PaginatedPreview({ resumeData, settings }: PaginatedPreviewProps
         </div>
 
         {/* Visible pages */}
-        <div className="flex flex-col items-center gap-4">
+        <div
+          ref={pagesRef}
+          onClick={handlePagesClick}
+          className={`flex flex-col items-center gap-4 ${onSectionClick ? 'cursor-pointer' : ''}`}
+        >
+          <style>{`[data-section-active="true"]{background:rgba(30,58,95,.08);outline:1px solid rgba(30,58,95,.35);outline-offset:2px;border-radius:2px}`}</style>
           {pages.map((page, index) => (
             <React.Fragment key={page.pageNumber}>
               {index > 0 && (
