@@ -23,7 +23,10 @@ export function MatchStrip({ resumeData, jobDescription, onAddKeyword }: MatchSt
 
   // Deferred so typing never waits on the scoring pass.
   const deferred = useDeferredValue(resumeData);
-  const stats = useMemo(() => computeResumeStats(deferred, jobDescription), [deferred, jobDescription]);
+  const stats = useMemo(
+    () => computeResumeStats(deferred, jobDescription),
+    [deferred, jobDescription]
+  );
   const gaps = useMemo(() => getKeywordGaps(deferred, jobDescription), [deferred, jobDescription]);
 
   const hasJob = Boolean(jobDescription && jobDescription.trim());
@@ -38,7 +41,10 @@ export function MatchStrip({ resumeData, jobDescription, onAddKeyword }: MatchSt
   ];
 
   return (
-    <section aria-label={t('builder.redesign.match.title')} className="no-print border-t border-border bg-secondary/40">
+    <section
+      aria-label={t('builder.redesign.match.title')}
+      className="no-print border-t border-border bg-secondary/40"
+    >
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-2.5">
         <div
           className="grid h-12 w-12 shrink-0 place-items-center rounded-full"
@@ -100,7 +106,10 @@ export function MatchStrip({ resumeData, jobDescription, onAddKeyword }: MatchSt
       {expanded && (
         <div className="grid grid-cols-2 gap-2 border-t border-border px-4 pb-3 pt-2 md:grid-cols-4">
           {subScores.map(({ label, value }) => (
-            <div key={label} className="rounded-lg border border-border bg-white px-3 py-2 text-xs text-ink-soft">
+            <div
+              key={label}
+              className="rounded-lg border border-border bg-white px-3 py-2 text-xs text-ink-soft"
+            >
               <div className="text-base font-bold tabular-nums text-ink">
                 {value === null ? '–' : `${Math.round(value)}%`}
               </div>

@@ -81,7 +81,9 @@ export function SectionRail({
               </span>
             )}
             {section.isVisible && attentionCount > 0 && (
-              <span className="ml-auto text-[11px] font-semibold text-warning">{attentionCount}</span>
+              <span className="ml-auto text-[11px] font-semibold text-warning">
+                {attentionCount}
+              </span>
             )}
             {!section.isVisible && attentionCount > 0 && (
               <span className="text-[11px] font-semibold text-warning">{attentionCount}</span>

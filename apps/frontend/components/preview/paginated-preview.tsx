@@ -102,7 +102,9 @@ export function PaginatedPreview({
   useEffect(() => {
     const root = pagesRef.current;
     if (!root) return;
-    root.querySelectorAll('[data-section-active]').forEach((el) => el.removeAttribute('data-section-active'));
+    root
+      .querySelectorAll('[data-section-active]')
+      .forEach((el) => el.removeAttribute('data-section-active'));
     if (!activeSectionId) return;
     for (const { el, sectionId } of findSectionBlocks(root, headingMap)) {
       if (sectionId === activeSectionId) el.setAttribute('data-section-active', 'true');
