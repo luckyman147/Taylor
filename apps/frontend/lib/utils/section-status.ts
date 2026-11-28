@@ -1,5 +1,6 @@
 import type { ResumeData, SectionMeta } from '@/components/dashboard/resume-component';
 import { getKeywordGaps } from '@/lib/utils/keyword-gaps';
+import { getAllSections } from '@/lib/utils/section-helpers';
 
 export type SectionStatus = 'complete' | 'attention' | 'empty';
 
@@ -37,12 +38,15 @@ export function getSectionStatus(
   }
   switch (section.key) {
     case 'personalInfo':
-      return result(has(resume.personalInfo?.name) && has(resume.personalInfo?.email) ? 'complete' : 'empty');
+      return result(
+        has(resume.personalInfo?.name) && has(resume.personalInfo?.email) ? 'complete' : 'empty'
+      );
     case 'summary':
       return result(has(resume.summary) ? 'complete' : 'empty');
     case 'workExperience':
     case 'personalProjects': {
-      const items = (section.key === 'workExperience' ? resume.workExperience : resume.personalProjects) ?? [];
+      const items =
+        (section.key === 'workExperience' ? resume.workExperience : resume.personalProjects) ?? [];
       if (items.length === 0) return result('empty');
       const n = bulletsWithoutNumbers(items);
       return n > 0 ? result('attention', n) : result('complete');
@@ -66,4 +70,14 @@ export function getSectionStatus(
     default:
       return result('empty');
   }
+}
+
+/** True when the resume has no content in any section (drives the empty state). */
+export function isResumeEmpty(resume: ResumeData): boolean {
+  const info = resume.personalInfo as Record<string, unknown> | undefined;
+  const hasInfo = Object.values(info ?? {}).some((v) => typeof v === 'string' && has(v));
+  if (hasInfo) return false;
+  return getAllSections(resume).every(
+    (section) => getSectionStatus(resume, section).status === 'empty'
+  );
 }

@@ -23,7 +23,7 @@ const make = (over: Record<string, unknown> = {}) => {
     onDownload: vi.fn(),
     onTogglePreview: vi.fn(),
     overflow: {
-      canUndo: true, canRedo: true, canReset: true, canSave: true, canRegenerate: true,
+      canUndo: true, canRedo: true, canReset: true, canSave: true, canSaveAsMaster: true, canRegenerate: true,
       onUndo: vi.fn(), onRedo: vi.fn(), onReset: vi.fn(), onSave: vi.fn(),
       onSaveAsMaster: vi.fn(), onRegenerate: vi.fn(),
     },
@@ -73,5 +73,22 @@ describe('BuilderTopBar', () => {
   it('hides the mode toggle when showModeToggle is false', () => {
     make({ showModeToggle: false });
     expect(screen.queryByRole('button', { name: 'builder.redesign.topbar.modeTailor' })).not.toBeInTheDocument();
+  });
+
+  it('hides Download when the document has none', () => {
+    make({ hideDownload: true });
+    expect(screen.queryByRole('button', { name: /builder.redesign.topbar.download/ })).not.toBeInTheDocument();
+  });
+
+  it('disables Save as master when it is not allowed', () => {
+    make({
+      overflow: {
+        canUndo: true, canRedo: true, canReset: true, canSave: true, canSaveAsMaster: false,
+        canRegenerate: true, onUndo: vi.fn(), onRedo: vi.fn(), onReset: vi.fn(), onSave: vi.fn(),
+        onSaveAsMaster: vi.fn(), onRegenerate: vi.fn(),
+      },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'builder.redesign.topbar.more' }));
+    expect(screen.getByRole('menuitem', { name: 'builder.redesign.topbar.saveAsMaster' })).toBeDisabled();
   });
 });

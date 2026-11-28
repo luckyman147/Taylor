@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { getSectionStatus } from '@/lib/utils/section-status';
+import { getSectionStatus, isResumeEmpty } from '@/lib/utils/section-status';
 import type { ResumeData, SectionMeta } from '@/components/dashboard/resume-component';
 
 const meta = (key: string, isDefault = true, sectionType: SectionMeta['sectionType'] = 'text'): SectionMeta => ({
@@ -62,5 +62,21 @@ describe('getSectionStatus', () => {
     const r = { ...resume, customSections: { c1: { sectionType: 'text', text: 'Hi' } } } as ResumeData;
     expect(getSectionStatus(r, meta('c1', false)).status).toBe('complete');
     expect(getSectionStatus(r, meta('c2', false)).status).toBe('empty');
+  });
+});
+
+describe('isResumeEmpty', () => {
+  it('is true when every section is empty', () => {
+    expect(isResumeEmpty({ personalInfo: {} } as ResumeData)).toBe(true);
+    expect(isResumeEmpty({} as ResumeData)).toBe(true);
+  });
+
+  it('is false as soon as any section has content', () => {
+    expect(isResumeEmpty({ personalInfo: {}, summary: 'Hi' } as ResumeData)).toBe(false);
+    expect(
+      isResumeEmpty({ personalInfo: {}, customSections: { c: { sectionType: 'text', text: 'x' } }, sectionMeta: [
+        { id: 'c', key: 'c', displayName: 'C', sectionType: 'text', isDefault: false, isVisible: true, order: 0 },
+      ] } as unknown as ResumeData)
+    ).toBe(false);
   });
 });

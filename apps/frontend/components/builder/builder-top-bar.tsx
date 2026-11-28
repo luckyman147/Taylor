@@ -22,6 +22,7 @@ interface OverflowActions {
   canRedo: boolean;
   canReset: boolean;
   canSave: boolean;
+  canSaveAsMaster: boolean;
   canRegenerate: boolean;
   onUndo: () => void;
   onRedo: () => void;
@@ -46,6 +47,8 @@ interface BuilderTopBarProps {
   onBack: () => void;
   onDownload: () => void;
   isDownloading?: boolean;
+  /** Documents without a download (interview prep, JD match) hide the button. */
+  hideDownload?: boolean;
   overflow: OverflowActions;
   onTogglePreview: () => void;
 }
@@ -69,6 +72,7 @@ export function BuilderTopBar({
   onBack,
   onDownload,
   isDownloading,
+  hideDownload,
   overflow,
   onTogglePreview,
 }: BuilderTopBarProps) {
@@ -165,7 +169,10 @@ export function BuilderTopBar({
       <span className="flex-1" />
 
       {showModeToggle && (
-        <div role="group" className="inline-flex rounded-xl border border-border bg-secondary p-0.5">
+        <div
+          role="group"
+          className="inline-flex rounded-xl border border-border bg-secondary p-0.5"
+        >
           {modes.map((m) => (
             <button
               key={m.id}
@@ -203,19 +210,21 @@ export function BuilderTopBar({
         <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
       </button>
 
-      <button
-        type="button"
-        onClick={onDownload}
-        disabled={isDownloading}
-        className="inline-flex items-center gap-1.5 rounded-xl bg-primary px-3.5 py-1.5 text-sm font-medium text-white hover:opacity-90 disabled:opacity-60"
-      >
-        {isDownloading ? (
-          <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-        ) : (
-          <Download className="h-4 w-4" aria-hidden="true" />
-        )}
-        <span>{t('builder.redesign.topbar.download')}</span>
-      </button>
+      {!hideDownload && (
+        <button
+          type="button"
+          onClick={onDownload}
+          disabled={isDownloading}
+          className="inline-flex items-center gap-1.5 rounded-xl bg-primary px-3.5 py-1.5 text-sm font-medium text-white hover:opacity-90 disabled:opacity-60"
+        >
+          {isDownloading ? (
+            <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+          ) : (
+            <Download className="h-4 w-4" aria-hidden="true" />
+          )}
+          <span>{t('builder.redesign.topbar.download')}</span>
+        </button>
+      )}
 
       <button
         type="button"
@@ -257,10 +266,22 @@ export function BuilderTopBar({
           role="menu"
           className="absolute right-3 top-12 z-30 min-w-56 rounded-xl border border-border bg-white p-1.5 shadow-sw-lg"
         >
-          <button type="button" role="menuitem" disabled={!overflow.canUndo} onClick={run(overflow.onUndo)} className={MENU_ITEM}>
+          <button
+            type="button"
+            role="menuitem"
+            disabled={!overflow.canUndo}
+            onClick={run(overflow.onUndo)}
+            className={MENU_ITEM}
+          >
             {t('builder.actions.undo')}
           </button>
-          <button type="button" role="menuitem" disabled={!overflow.canRedo} onClick={run(overflow.onRedo)} className={MENU_ITEM}>
+          <button
+            type="button"
+            role="menuitem"
+            disabled={!overflow.canRedo}
+            onClick={run(overflow.onRedo)}
+            className={MENU_ITEM}
+          >
             {t('builder.actions.redo')}
           </button>
           <hr className="my-1 border-border" />
@@ -273,13 +294,19 @@ export function BuilderTopBar({
           >
             {t('builder.regenerate.buttonLabel')}
           </button>
-          <button type="button" role="menuitem" disabled={!overflow.canSave} onClick={run(overflow.onSave)} className={MENU_ITEM}>
+          <button
+            type="button"
+            role="menuitem"
+            disabled={!overflow.canSave}
+            onClick={run(overflow.onSave)}
+            className={MENU_ITEM}
+          >
             {t('common.save')}
           </button>
           <button
             type="button"
             role="menuitem"
-            disabled={!overflow.canSave}
+            disabled={!overflow.canSaveAsMaster}
             onClick={run(overflow.onSaveAsMaster)}
             className={MENU_ITEM}
           >
