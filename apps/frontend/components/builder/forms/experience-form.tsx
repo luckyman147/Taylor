@@ -37,15 +37,18 @@ import {
   verticalListSortingStrategy,
 } from '@dnd-kit/sortable';
 import { DraggableListItem } from '../draggable-list-item';
+import { TranslatePointsButton } from '../translate-points-button';
 import { AddExperienceDialog } from '../add-experience-dialog';
 import { WorkExperienceItem } from '@/lib/api/profile';
 
 interface ExperienceFormProps {
   data: Experience[];
   onChange: (data: Experience[]) => void;
+  /** Extra buttons shown inline with the add buttons. */
+  extraActions?: React.ReactNode;
 }
 
-export const ExperienceForm: React.FC<ExperienceFormProps> = ({ data, onChange }) => {
+export const ExperienceForm: React.FC<ExperienceFormProps> = ({ data, onChange, extraActions }) => {
   const { t } = useTranslations();
   const [dialogOpen, setDialogOpen] = useState(false);
 
@@ -166,6 +169,10 @@ export const ExperienceForm: React.FC<ExperienceFormProps> = ({ data, onChange }
     );
   };
 
+  const handleTranslateDescription = (id: number, points: string[]) => {
+    onChange(data.map((item) => (item.id === id ? { ...item, description: points } : item)));
+  };
+
   const handleRemoveDescription = (id: number, index: number) => {
     onChange(
       data.map((item) => {
@@ -184,6 +191,7 @@ export const ExperienceForm: React.FC<ExperienceFormProps> = ({ data, onChange }
   return (
     <div className="space-y-6">
       <div className="flex justify-end gap-2">
+        {extraActions}
         <Button
           variant="outline"
           size="sm"
@@ -311,15 +319,21 @@ export const ExperienceForm: React.FC<ExperienceFormProps> = ({ data, onChange }
                         <Label className=" text-xs uppercase tracking-wider text-steel-grey">
                           {t('builder.genericItemForm.fields.descriptionPoints')}
                         </Label>
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => handleAddDescription(item.id)}
-                          className="h-6 text-xs text-primary hover:text-blue-800 hover:bg-primary/5"
-                        >
-                          <Plus className="w-3 h-3 mr-1" />{' '}
-                          {t('builder.genericItemForm.actions.addPoint')}
-                        </Button>
+                        <div className="flex items-start gap-1">
+                          <TranslatePointsButton
+                            points={item.description || []}
+                            onTranslated={(pts) => handleTranslateDescription(item.id, pts)}
+                          />
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => handleAddDescription(item.id)}
+                            className="h-6 text-xs text-primary hover:text-blue-800 hover:bg-primary/5"
+                          >
+                            <Plus className="w-3 h-3 mr-1" />{' '}
+                            {t('builder.genericItemForm.actions.addPoint')}
+                          </Button>
+                        </div>
                       </div>
                       {item.description?.map((desc, idx) => (
                         <div key={idx} className="flex gap-2">

@@ -331,6 +331,9 @@
     },
     "sectionHeader": {
       "renameSection": "섹션 이름 바꾸기",
+      "changeIcon": "Change icon",
+      "chooseIcon": "Choose an icon",
+      "defaultIcon": "Default",
       "customTag": "사용자 지정",
       "hiddenFromPdfTag": "PDF에서 숨김",
       "hideSection": "섹션 숨기기",
@@ -340,6 +343,22 @@
       "deleteSection": "섹션 삭제",
       "deleteTitle": "섹션 삭제",
       "deleteDescription": "\"{name}\"을(를) 삭제하시겠습니까? 이 작업은 되돌릴 수 없습니다."
+    },
+    "stats": {
+      "words": "{count}단어",
+      "atsEstimate": "ATS 추정 점수",
+      "target": "목표 페이지 수",
+      "targetAny": "제한 없음",
+      "overflow": "이력서가 {pages}페이지이며 목표는 {target}페이지입니다. 글머리 기호를 줄이거나 간격을 조정하세요.",
+      "openDesign": "디자인 열기",
+      "keywordMatch": "키워드 일치",
+      "sections": "섹션",
+      "quantification": "수치가 있는 항목",
+      "actionVerbs": "행동 동사",
+      "tipQuantify": "숫자나 지표가 포함된 항목은 {total}개 중 {count}개뿐입니다.",
+      "tipVerbs": "강한 행동 동사로 시작하는 항목은 {total}개 중 {count}개뿐입니다.",
+      "noJobNote": "구조와 항목 품질을 기준으로 한 추정치입니다. 채용 공고에 맞게 조정하면 키워드 일치가 추가됩니다.",
+      "estimateNote": "추정치이며 맞춤 작성 후 점수와 다를 수 있습니다."
     },
     "previewTabs": {
       "resume": "이력서",
@@ -367,7 +386,9 @@
       "coverLetterFooter": "팁: 최상의 결과를 위해 먼저 맞춤화하세요.",
       "outreachFooter": "팁: 짧고 개인화된 내용으로 작성하세요.",
       "interviewPrepDescription": "맞춤화된 이력서와 채용 공고를 기반으로 직무별 면접 준비 자료를 생성합니다.",
-      "interviewPrepFooter": "팁: 맞춤화 후 이 기능을 사용해 이력서에 기반한 진실된 답변을 준비하세요."
+      "interviewPrepFooter": "팁: 맞춤화 후 이 기능을 사용해 이력서에 기반한 진실된 답변을 준비하세요.",
+      "coverLetterGeneralDescription": "이력서를 바탕으로 본인이 누구이며 어떤 프로젝트를 했는지 소개하는 일반 커버레터를 생성합니다. 채용 공고는 필요하지 않습니다.",
+      "coverLetterGeneralFooter": "팁: 이력서를 공고에 맞게 조정하면 직무에 맞는 레터를 받을 수 있습니다."
     },
     "regenerateDialog": {
       "title": "{title}을(를) 다시 생성하시겠습니까?",
@@ -466,6 +487,13 @@
       },
       "actions": {
         "addPoint": "항목 추가",
+        "translate": "번역",
+        "translateFrom": "원본",
+        "translateTo": "대상",
+        "autoDetect": "자동 감지",
+        "translating": "번역 중…",
+        "translateApply": "번역",
+        "translateError": "번역에 실패했습니다. 다시 시도하세요.",
         "togglePointStyle": "글머리 기호 전환"
       },
       "placeholders": {
@@ -802,7 +830,9 @@
       "outreachSaveFailed": "아웃리치 메시지 저장에 실패했습니다. 다시 시도해 주세요.",
       "coverLetterGenerateFailed": "자기소개서 생성에 실패했습니다: {error}",
       "outreachGenerateFailed": "아웃리치 메시지 생성에 실패했습니다: {error}",
-      "interviewPrepGenerateFailed": "면접 준비 자료 생성에 실패했습니다: {error}"
+      "interviewPrepGenerateFailed": "면접 준비 자료 생성에 실패했습니다: {error}",
+      "translateSuccess": "이력서를 번역했습니다",
+      "translateFailed": "번역에 실패했습니다. 다시 시도해 주세요."
     },
     "editorModes": {
       "design": "Design",
@@ -838,12 +868,16 @@
     },
     "actions": {
       "undo": "실행 취소",
+      "redo": "다시 실행",
       "saveAsMaster": "마스터 이력서로 저장",
       "alreadyMaster": "이 이력서는 이미 마스터입니다",
       "saveMoreOptions": "더 많은 저장 옵션",
       "saveAsMasterConfirmTitle": "마스터 이력서로 저장할까요?",
       "saveAsMasterConfirmDescription": "이 이력서는 향후 채용 공고 맞춤화의 기반이 됩니다. 다른 마스터 이력서는 유지됩니다.",
-      "saveAsMasterConfirmLabel": "마스터 이력서로 저장"
+      "saveAsMasterConfirmLabel": "마스터 이력서로 저장",
+      "translate": "번역",
+      "translating": "번역 중…",
+      "translatingProgress": "번역 중… {percent}%"
     },
     "projectsDialog": {
       "title": "프로필에서 프로젝트 추가",
@@ -917,7 +951,9 @@
         "title": "섹션",
         "addSection": "섹션 추가",
         "progress": "{total}개 중 {done}개 완료",
-        "hidden": "숨김"
+        "hidden": "숨김",
+        "expand": "Expand sections",
+        "collapse": "Collapse sections"
       },
       "topbar": {
         "documents": "문서",
@@ -943,6 +979,44 @@
         "verbs": "행동 동사",
         "keywords": "키워드 일치"
       },
+      "import": {
+        "menuItem": "Import from another resume…",
+        "title": "Import from another resume",
+        "body": "Pick a resume, then choose the sections, entries or projects to insert into this one.",
+        "pick": "Choose a resume",
+        "noResumes": "You have no other resumes yet.",
+        "failed": "Could not load that resume. Please try again.",
+        "empty": "Nothing to import from this resume.",
+        "selectAll": "Select all",
+        "insert": "Insert {count} selected",
+        "inserted": "Inserted {added}, skipped {skipped} already present.",
+        "sectionButton": "Add from another resume",
+        "done": "Done"
+      },
+      "compare": {
+        "title": "Compare two resumes for this job",
+        "body": "See which of your resumes fits this job better, with an ATS score for each.",
+        "pick": "Choose a resume to compare",
+        "run": "Compare",
+        "running": "Comparing…",
+        "failed": "Comparison failed. Please try again.",
+        "keywords": "Keyword match",
+        "missing": "Missing",
+        "winner": "Best fit: {title}",
+        "tie": "Both resumes fit this job about equally.",
+        "useFromWinner": "Use items from the winner",
+        "sideBySide": "View side by side"
+      },
+      "sideBySide": {
+        "title": "Side-by-side comparison",
+        "body": "Compare the two resumes next to each other.",
+        "identical": "The two resumes have the same content.",
+        "differences": "Different sections: {sections}",
+        "failed": "Could not load that resume.",
+        "other": "Other resume",
+        "current": "current",
+        "custom": "Custom sections"
+      },
       "tailor": {
         "title": "이 채용 공고에 맞추기",
         "subtitle": "다음 변경이 일치도를 가장 많이 높입니다.",
@@ -950,7 +1024,22 @@
         "fixKeywords": "누락된 키워드 {count}개 추가",
         "fixNumbers": "항목 {count}개에 수치 추가",
         "fixSummary": "요약을 이 공고에 맞게 구체화",
-        "goTo": "{section}(으)로 이동"
+        "goTo": "{section}(으)로 이동",
+        "reviewTitle": "Competitor review",
+        "reviewBody": "See what the strongest competing candidate has that you don't, with an ATS score.",
+        "reviewRun": "Run competitor review",
+        "reviewRunning": "Reviewing…",
+        "reviewFailed": "Review failed. Please try again.",
+        "reviewWeak": "Why a recruiter may reject you",
+        "reviewCompetitor": "What the strongest competitor has",
+        "reviewLevel": "Where you are already level",
+        "reviewChanges": "Exact changes",
+        "reviewSummary": "Improved summary",
+        "reviewConfirm": "Confirm before using",
+        "reviewAts": "ATS score (estimate)",
+        "reviewBefore": "Before",
+        "reviewAfter": "After",
+        "reviewTips": "Raise your score further"
       },
       "editor": {
         "emptyTitle": "이력서를 시작하세요",
@@ -1052,6 +1141,20 @@
     "noApiKeyMessage": "> API 키가 구성되지 않았습니다. 이력서 맞춤화에는 LLM 제공업체가 필요합니다.",
     "configureApiKey": "API 키 구성",
     "configureApiKeyFirst": "먼저 API 키를 구성하세요",
+    "image": {
+      "uploadImage": "이미지 업로드",
+      "reading": "이미지 읽는 중… {progress}%",
+      "organizing": "채용 공고를 정리하는 중…",
+      "waitForImage": "이미지 처리가 끝날 때까지 기다려 주세요.",
+      "hint": "팁: 채용 공고 이미지를 복사한 뒤 이 페이지에서 Ctrl+V를 누르거나 상자로 끌어다 놓으세요.",
+      "tooLarge": "이미지가 너무 큽니다(최대 10MB).",
+      "unsupportedType": "지원하지 않는 이미지 형식입니다. PNG, JPG 또는 WebP를 사용하세요.",
+      "noText": "이미지에서 읽을 수 있는 텍스트를 찾지 못했습니다.",
+      "notJobPosting": "이 이미지는 채용 공고로 보이지 않습니다.",
+      "ocrFailed": "이미지를 읽을 수 없습니다. 다른 이미지를 시도하거나 텍스트를 붙여넣으세요.",
+      "organizeFailed": "텍스트를 자동으로 정리하지 못해 추출된 원본 텍스트를 추가했습니다. 내용을 확인해 주세요.",
+      "lowConfidence": "이미지를 읽기 어려웠습니다. 텍스트를 꼼꼼히 확인해 주세요."
+    },
     "charactersCount": "{count}자",
     "matchScore": "일치 점수",
     "suggestions": "제안",
@@ -1079,6 +1182,9 @@
       "awardChanges": "수상 내역 변경 사항",
       "rejectButton": "거부하고 다시 생성",
       "confirmButton": "확인하고 저장",
+      "useNew": "새 내용 사용",
+      "keepOriginal": "원본 유지",
+      "keptCount": "{count}개 원본 유지",
       "warningsTitle": "정제 경고"
     },
     "regenerateDialog": {
@@ -1100,18 +1206,29 @@
       "failedToPreview": "이력서를 미리 볼 수 없습니다. 설정에서 API 키를 확인한 후 다시 시도하세요.",
       "failedToConfirm": "변경 사항을 적용할 수 없습니다. 다시 시도해 주세요."
     },
+    "tab": {
+      "tailoring": "맞춤화 중…",
+      "input": "확인이 필요합니다",
+      "ready": "이력서 준비 완료"
+    },
     "projectsPicker": {
       "title": "맞춤 이력서에 넣을 프로젝트 선택",
-      "subtitle": "현재 프로젝트 섹션을 그대로 유지하거나, 채용 공고에 맞는 프로젝트를 선택해 교체할 수 있습니다.",
+      "subtitle": "현재 프로젝트 섹션을 유지하거나, 보유한 프로젝트 중 원하는 것을 골라 교체할 수 있습니다.",
       "modeKeep": "현재 프로젝트 유지",
       "modeKeepHint": "프로젝트 섹션은 그대로 유지됩니다.",
       "modeChoose": "교체할 프로젝트 선택",
-      "modeChooseHint": "프로젝트 섹션을 채용 공고에 맞는 최대 4개의 프로젝트로 교체합니다.",
+      "modeChooseHint": "프로젝트 섹션을 최대 4개의 프로젝트로 교체합니다(공고와 가장 잘 맞는 순서로 표시).",
       "keepNote": "프로젝트가 추가되거나 교체되지 않습니다. 프로젝트 섹션은 그대로 유지됩니다.",
       "matchScore": "일치도",
       "inResume": "이력서에 이미 있음",
       "noDescription": "이 프로젝트에 대한 설명을 작성할 수 없습니다(LLM을 사용할 수 없음).",
       "selectHint": "최대 {count}개까지 선택하세요",
+      "bestMatches": "이 공고와 가장 잘 맞는 프로젝트",
+      "otherProjects": "다른 프로젝트",
+      "noMatches": "공고 키워드와 일치하는 프로젝트는 없지만 원하는 프로젝트를 자유롭게 선택할 수 있습니다.",
+      "searchPlaceholder": "프로젝트 검색…",
+      "clearSearch": "검색 지우기",
+      "noSearchResults": "검색과 일치하는 프로젝트가 없습니다.",
       "skip": "상위 일치 항목 자동 사용",
       "tailorWithSelection": "선택 항목으로 맞춤 설정",
       "tailorWithCurrent": "프로젝트를 변경하지 않고 맞춤 설정"
@@ -1514,6 +1631,38 @@
     },
     "print": {
       "emptyContent": "이용 가능한 자기소개서 내용이 없습니다."
+    },
+    "design": {
+      "title": "커버 레터 디자인",
+      "layoutGroup": "레이아웃",
+      "accentBlack": "검정",
+      "paragraphSpacing": "문단 간격 (mm)",
+      "headerLayout": "발신인 블록",
+      "headerLayouts": {
+        "classic": "왼쪽",
+        "centered": "가운데",
+        "right": "오른쪽",
+        "minimal": "간단히"
+      },
+      "headerRule": "헤더 구분선",
+      "headerRules": {
+        "none": "없음",
+        "line": "선",
+        "accent": "강조색"
+      },
+      "showDate": "날짜 표시",
+      "dateAlign": "날짜 위치",
+      "dateAligns": {
+        "left": "왼쪽",
+        "right": "오른쪽"
+      },
+      "signature": "서명",
+      "signatures": {
+        "none": "없음",
+        "line": "선",
+        "script": "필기체"
+      },
+      "signatureHint": "편지 아래에 이름을 추가합니다. 본문이 이미 이름으로 끝나면 없음을 선택하세요."
     }
   },
   "outreach": {
@@ -2397,7 +2546,15 @@
       "difficulty": "난이도",
       "difficultyEasy": "쉬움",
       "difficultyMedium": "보통",
-      "difficultyHard": "어려움"
+      "difficultyHard": "어려움",
+      "suggestProjects": "Suggest Projects",
+      "projectIdeas": "Project Ideas",
+      "projectIdeasDescription": "AI-generated project ideas to strengthen your portfolio, based on your skills and career goals.",
+      "projectIdeasLoading": "Generating project ideas…",
+      "projectIdeasContextLabel": "What kind of projects interest you?",
+      "projectIdeasContextPlaceholder": "e.g. AI tools, open-source, full-stack apps, mobile games…",
+      "saveAsFuture": "Save as Future Project",
+      "saved": "Saved"
     },
     "market": {
       "title": "시장 포지션",
@@ -2440,6 +2597,12 @@
         "q2": "Which skill should I learn next?",
         "q3": "How can I improve my interview-to-accepted rate?",
         "q4": "What salary should I target?"
+      },
+      "confirm": {
+        "pendingAction": "Tool Execution Confirmation Required",
+        "execute": "Confirm & Execute",
+        "cancel": "Cancel",
+        "arguments": "Show Arguments"
       }
     },
     "education": {
@@ -2494,7 +2657,23 @@
       "search": "프로젝트 검색…",
       "noResults": "검색과 일치하는 프로젝트가 없습니다.",
       "repoSearch": "저장소 검색…",
-      "noRepoResults": "검색과 일치하는 저장소가 없습니다."
+      "noRepoResults": "검색과 일치하는 저장소가 없습니다.",
+      "status": {
+        "label": "Status",
+        "completed": "Completed",
+        "in_progress": "In Progress",
+        "future": "Future"
+      },
+      "statusFilter": {
+        "all": "All",
+        "completed": "Completed",
+        "in_progress": "In Progress",
+        "future": "Future"
+      },
+      "attachments": "Attachments",
+      "uploadAttachment": "Upload file",
+      "selected": "{count} selected",
+      "bulkDelete": "Delete {count}"
     },
     "achievements": {
       "title": "성과",
@@ -2755,5 +2934,37 @@
       "title": "아직 아웃리치가 없습니다",
       "description": "회사 또는 연락처 페이지에서 이메일을 보낸 후 돌아와 답변을 추적하세요."
     }
+  },
+  "onboarding": {
+    "step": "Step {current} of {total}",
+    "llm": {
+      "title": "Connect an AI provider",
+      "description": "Taylor uses an LLM to parse and tailor your resume. Pick a provider and add your key.",
+      "provider": "Provider",
+      "model": "Model",
+      "baseUrl": "Base URL",
+      "apiKey": "API key",
+      "keyRequired": "An API key is required for this provider.",
+      "baseRequired": "A base URL is required for this provider.",
+      "testing": "Testing connection...",
+      "testFailed": "Connection test failed. Check your key and model.",
+      "saveContinue": "Save and continue",
+      "skip": "Skip for now",
+      "skipHint": "No key? You can still build your profile manually (personal info, education, certifications...) and add a key later in Settings."
+    },
+    "github": {
+      "title": "Connect GitHub (optional)",
+      "description": "Import your repositories as projects. You can skip this and connect later from your profile.",
+      "connect": "Connect GitHub",
+      "unavailable": "GitHub connection is unavailable right now. You can set it up later.",
+      "skipToUpload": "Skip and upload my resume",
+      "skipToProfile": "Skip and edit my profile",
+      "tokenLabel": "Or paste a GitHub personal access token",
+      "tokenConnect": "Connect",
+      "tokenFailed": "Could not connect with that token.",
+      "connected": "Connected to GitHub as {user}."
+    },
+    "stepLlm": "AI provider",
+    "stepGithub": "GitHub (optional)"
   }
 }

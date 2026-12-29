@@ -25,24 +25,67 @@ import {
   renameSection,
   toggleSectionVisibility,
   deleteSection,
+  setSectionIcon,
 } from '@/lib/utils/section-helpers';
 import { useTranslations } from '@/lib/i18n';
+import { TranslatePointsButton } from './translate-points-button';
+import { applySectionTexts, extractSectionTexts } from '@/lib/utils/section-translate';
+import { FileInput } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { sectionImportFilter, type ImportItem } from '@/lib/utils/resume-import';
+
+/** Sections whose form renders the import button inline with its add buttons. */
+const INLINE_IMPORT_KEYS = new Set([
+  'workExperience',
+  'education',
+  'personalProjects',
+  'certifications',
+  'awards',
+]);
 
 interface ResumeFormProps {
   resumeData: ResumeData;
   onUpdate: (data: ResumeData) => void;
   outputLanguage: string;
+  resumeId?: string;
   /** Show only this section (expanded). Unknown ids fall back to the first section. */
   activeSectionId?: string;
+  /** Opens the import dialog limited to the items of one section. */
+  onImportFromResume?: (filter: (item: ImportItem) => boolean) => void;
 }
 
 export const ResumeForm: React.FC<ResumeFormProps> = ({
   resumeData,
   onUpdate,
   outputLanguage,
+  resumeId,
   activeSectionId,
+  onImportFromResume,
 }) => {
   const { t } = useTranslations();
+
+  /** "Add from another resume" button, styled like the sections' other add buttons. */
+  const importButton = (section: SectionMeta): React.ReactNode => {
+    const filter = onImportFromResume ? sectionImportFilter(section.key, !section.isDefault) : null;
+    if (!onImportFromResume || !filter) return null;
+    return (
+      <Button
+        variant="outline"
+        size="sm"
+        onClick={() => onImportFromResume(filter)}
+        className="rounded-lg border-ink hover:bg-primary hover:text-white transition-colors"
+      >
+        <FileInput className="w-4 h-4 mr-2" aria-hidden="true" />{' '}
+        {t('builder.redesign.import.sectionButton')}
+      </Button>
+    );
+  };
+
+  /** Own row, for sections whose form has no add-button row to sit in. */
+  const importRow = (section: SectionMeta): React.ReactNode => {
+    const button = importButton(section);
+    return button ? <div className="mb-4 flex justify-end">{button}</div> : null;
+  };
 
   // Use getAllSections for form - shows ALL sections including hidden ones
   // (Hidden sections are editable but marked with visual indicator)
@@ -84,9 +127,30 @@ export const ResumeForm: React.FC<ResumeFormProps> = ({
     }
   };
 
+  // Handler for section icon change (undefined resets to the default icon)
+  const handleIconChange = (sectionId: string, icon: string | undefined) => {
+    handleSectionMetaUpdate(setSectionIcon(allSections, sectionId, icon));
+  };
+
   // Handler for section visibility toggle
   const handleToggleVisibility = (sectionId: string) => {
     handleSectionMetaUpdate(toggleSectionVisibility(allSections, sectionId));
+  };
+
+  // Section-level translate: translates every text field of the section at once.
+  const renderTranslateBar = (section: SectionMeta): React.ReactNode => {
+    const texts = extractSectionTexts(resumeData, section);
+    if (texts.length === 0) return null;
+    return (
+      <div className="mb-4 flex justify-end">
+        <TranslatePointsButton
+          points={texts}
+          onTranslated={(translated) =>
+            onUpdate(applySectionTexts(resumeData, section, translated))
+          }
+        />
+      </div>
+    );
   };
 
   // Render default section forms
@@ -115,6 +179,7 @@ export const ResumeForm: React.FC<ResumeFormProps> = ({
         case 'workExperience':
           return (
             <ExperienceForm
+              extraActions={importButton(section)}
               data={resumeData.workExperience || []}
               onChange={(data) => onUpdate({ ...resumeData, workExperience: data })}
             />
@@ -123,6 +188,7 @@ export const ResumeForm: React.FC<ResumeFormProps> = ({
         case 'education':
           return (
             <EducationForm
+              extraActions={importButton(section)}
               data={resumeData.education || []}
               onChange={(data) => onUpdate({ ...resumeData, education: data })}
             />
@@ -131,15 +197,18 @@ export const ResumeForm: React.FC<ResumeFormProps> = ({
         case 'personalProjects':
           return (
             <ProjectsForm
+              extraActions={importButton(section)}
               data={resumeData.personalProjects || []}
               onChange={(data) => onUpdate({ ...resumeData, personalProjects: data })}
               outputLanguage={outputLanguage}
+              resumeId={resumeId}
             />
           );
 
         case 'certifications':
           return (
             <CertificationsForm
+              extraActions={importButton(section)}
               data={resumeData.additional?.certificationsTraining ?? []}
               onChange={(data) =>
                 onUpdate({
@@ -153,6 +222,7 @@ export const ResumeForm: React.FC<ResumeFormProps> = ({
         case 'awards':
           return (
             <AwardsForm
+              extraActions={importButton(section)}
               data={resumeData.additional?.awards ?? []}
               onChange={(data) =>
                 onUpdate({
@@ -203,9 +273,12 @@ export const ResumeForm: React.FC<ResumeFormProps> = ({
         onRename={(name) => handleRename(section.id, name)}
         onDelete={() => handleDelete(section.id)}
         onToggleVisibility={() => handleToggleVisibility(section.id)}
+        onIconChange={(icon) => handleIconChange(section.id, icon)}
         canDelete={isPersonalInfo ? false : true}
         defaultExpanded={focused}
       >
+        {!INLINE_IMPORT_KEYS.has(section.key) && importRow(section)}
+        {renderTranslateBar(section)}
         {renderContent()}
       </SectionHeader>
     );
@@ -246,6 +319,7 @@ export const ResumeForm: React.FC<ResumeFormProps> = ({
         case 'itemList':
           return (
             <GenericItemForm
+              extraActions={importButton(section)}
               items={customSection?.items || []}
               onChange={(items) => updateCustomSection({ items })}
               itemLabel={t('builder.customSections.entryLabel')}
@@ -278,9 +352,12 @@ export const ResumeForm: React.FC<ResumeFormProps> = ({
         onRename={(name) => handleRename(section.id, name)}
         onDelete={() => handleDelete(section.id)}
         onToggleVisibility={() => handleToggleVisibility(section.id)}
+        onIconChange={(icon) => handleIconChange(section.id, icon)}
         canDelete={true}
         defaultExpanded={focused}
       >
+        {customSection?.sectionType !== 'itemList' && importRow(section)}
+        {renderTranslateBar(section)}
         {renderContent()}
       </SectionHeader>
     );

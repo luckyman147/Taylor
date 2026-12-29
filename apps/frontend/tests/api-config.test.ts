@@ -3,6 +3,7 @@ import {
   FeaturePromptsError,
   PROVIDER_INFO,
   fetchFeatureConfig,
+  llmProviderToKeyProvider,
   updateFeatureConfig,
   updateFeaturePrompts,
   type LLMProvider,
@@ -22,6 +23,11 @@ const ALL_PROVIDERS: LLMProvider[] = [
   'gemini',
   'deepseek',
   'groq',
+  'mistral',
+  'cerebras',
+  'together',
+  'cohere',
+  'github',
   'ollama',
 ];
 
@@ -34,6 +40,22 @@ describe('PROVIDER_INFO', () => {
       expect(info.defaultModel.length).toBeGreaterThan(0);
       expect(typeof info.requiresKey).toBe('boolean');
     }
+  });
+
+  it('has sensible defaults for the newer providers and Gemini', () => {
+    expect(PROVIDER_INFO.mistral.defaultModel).toBe('mistral-small-latest');
+    expect(PROVIDER_INFO.cerebras.defaultModel).toBe('llama-3.3-70b');
+    expect(PROVIDER_INFO.together.defaultModel).toContain('Llama-3.3-70B');
+    expect(PROVIDER_INFO.cohere.defaultModel).toBe('command-a-03-2025');
+    expect(PROVIDER_INFO.github.defaultModel).toBe('openai/gpt-4o-mini');
+    expect(PROVIDER_INFO.gemini.defaultModel).toBe('gemini-3.1-flash-lite');
+  });
+
+  it('maps every new provider to its own key slot', () => {
+    for (const p of ['mistral', 'cerebras', 'together', 'cohere', 'github'] as const) {
+      expect(llmProviderToKeyProvider(p)).toBe(p);
+    }
+    expect(llmProviderToKeyProvider('gemini')).toBe('google');
   });
 
   it('marks only local providers as not requiring a key', () => {

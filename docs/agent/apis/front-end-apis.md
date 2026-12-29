@@ -182,6 +182,19 @@ export const PROVIDER_INFO = {
 };
 ```
 
+## Job description from an image
+
+OCR runs in the browser (Tesseract.js, self-hosted assets under `/tesseract/`), so it works with any LLM. The raw text is then organized by the configured text LLM:
+
+```
+POST /api/v1/jobs/format-description
+Body:     { "text": string }            // raw OCR text, 20..20000 chars
+Response: { "text": string }            // organized job description
+Errors:   400 not enough text / no job posting found, 422 over 20000 chars, 500 generic
+```
+
+Frontend client: `formatJobDescription(text)` in `lib/api/resume.ts`.
+
 ## Usage
 
 ```typescript

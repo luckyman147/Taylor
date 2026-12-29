@@ -199,6 +199,27 @@ class TestSuggestions:
     def test_empty_terms_returns_empty(self):
         assert suggest_matched_projects([_project()], [], {"keywords": []}) == []
 
+    def test_include_unmatched_appends_non_matching_projects_after_matches(self):
+        hit = _project(name="Docker Dashboard", description=["Docker swarm UI"])
+        blank = {"role": "", "languages": [], "readme": "", "skills": []}
+        miss_a = _project(name="Zumba Planner", description=["Dance schedules"], **blank)
+        miss_b = _project(name="Quantum Notes", description=["Notes app"], **blank)
+        result = suggest_matched_projects(
+            [miss_a, hit, miss_b], [], _KEYWORDS, include_unmatched=True
+        )
+        names = [(m.project["name"], score > 0) for m, score in result]
+        assert names == [
+            ("Docker Dashboard", True),
+            ("Zumba Planner", False),  # unmatched keep their original order
+            ("Quantum Notes", False),
+        ]
+
+    def test_include_unmatched_works_without_job_keywords(self):
+        result = suggest_matched_projects(
+            [_project(name="A"), _project(name="B")], [], {"keywords": []}, include_unmatched=True
+        )
+        assert [(m.project["name"], score) for m, score in result] == [("A", 0), ("B", 0)]
+
     def test_dedupes_casefolded_duplicate_names_keeping_highest_score(self):
         career = [
             _project(

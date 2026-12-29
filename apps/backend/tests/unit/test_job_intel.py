@@ -270,6 +270,48 @@ class TestHiringProbability:
         assert result["seniority"]["score"] < 60
 
 
+class TestExtractJobDnaWithoutLlm:
+    async def test_use_llm_false_skips_llm_and_persistence(self, monkeypatch):
+        """Panels use keyword-derived DNA: no LLM call, nothing cached."""
+        llm = AsyncMock(side_effect=AssertionError("LLM must not be called"))
+        update = AsyncMock(return_value={})
+        monkeypatch.setattr(job_intel, "_llm_configured", lambda: True)
+        monkeypatch.setattr(job_intel, "complete_json", llm)
+        monkeypatch.setattr(job_intel.db, "update_job", update)
+        job_intel._DNA_PROCESS_CACHE.clear()
+
+        job = {
+            "job_id": f"job-{uuid4()}",
+            "content": "React frontend engineer, remote.",
+            "metadata_json": {},
+        }
+        dna = await job_intel.extract_job_dna(
+            job,
+            {"required_skills": ["React", "CSS"], "seniority_level": "junior"},
+            use_llm=False,
+        )
+
+        llm.assert_not_awaited()
+        update.assert_not_awaited()
+        assert job_intel._DNA_PROCESS_CACHE == {}
+        # Domain follows the job's skills instead of a hardcoded "backend".
+        assert dna["experience"] == [{"domain": "frontend", "level": "low"}]
+
+    async def test_no_domain_evidence_yields_no_experience(self):
+        """Unrecognised skills must not invent a domain requirement."""
+        experience = job_intel._infer_job_experience(
+            {"content": "We maintain things."}, {"required_skills": ["Cooking"]}
+        )
+        assert experience == []
+
+    async def test_domain_match_is_whole_word(self):
+        """"ai" inside "maintain" or "go" inside "google" must not count."""
+        experience = job_intel._infer_job_experience(
+            {}, {"keywords": ["maintain", "google docs"]}
+        )
+        assert experience == []
+
+
 class TestExtractJobDnaFallback:
     async def test_llm_failure_falls_back_to_keywords(self, monkeypatch):
         """A failed LLM call must degrade to deterministic DNA, not raise.

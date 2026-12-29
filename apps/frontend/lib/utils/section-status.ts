@@ -29,7 +29,8 @@ function bulletsWithoutNumbers(items: Array<{ description?: string[] }>): number
 export function getSectionStatus(
   resume: ResumeData,
   section: SectionMeta,
-  jobDescription?: string | null
+  jobDescription?: string | null,
+  jobKeywords?: readonly string[] | null
 ): SectionStatusResult {
   if (!section.isDefault) {
     const c = resume.customSections?.[section.key];
@@ -64,7 +65,7 @@ export function getSectionStatus(
         Boolean(resume.additional?.technicalSkills?.length) ||
         Boolean(resume.additional?.skillGroups?.length);
       if (!hasSkills) return result('empty');
-      const n = getKeywordGaps(resume, jobDescription).missing.length;
+      const n = getKeywordGaps(resume, jobDescription, jobKeywords).missing.length;
       return n > 0 ? result('attention', n) : result('complete');
     }
     default:

@@ -12,6 +12,8 @@ import { AddAwardDialog } from '@/components/builder/add-award-dialog';
 interface AwardsFormProps {
   data: string[];
   onChange: (data: string[]) => void;
+  /** Extra buttons shown inline with the add buttons. */
+  extraActions?: React.ReactNode;
 }
 
 /**
@@ -24,7 +26,7 @@ export function formatAchievement(achievement: CareerAchievement): string {
   return parts.join(' — ');
 }
 
-export const AwardsForm: React.FC<AwardsFormProps> = ({ data, onChange }) => {
+export const AwardsForm: React.FC<AwardsFormProps> = ({ data, onChange, extraActions }) => {
   const { t } = useTranslations();
   const [dialogOpen, setDialogOpen] = React.useState(false);
 
@@ -47,6 +49,7 @@ export const AwardsForm: React.FC<AwardsFormProps> = ({ data, onChange }) => {
   return (
     <div className="space-y-6">
       <div className="flex justify-end gap-2">
+        {extraActions}
         <Button
           variant="outline"
           size="sm"

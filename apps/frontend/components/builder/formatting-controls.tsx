@@ -1263,7 +1263,7 @@ interface OptionSelectProps {
   onChange: (value: string) => void;
 }
 
-const OptionSelect: React.FC<OptionSelectProps> = ({
+export const OptionSelect: React.FC<OptionSelectProps> = ({
   label,
   value,
   options,
@@ -1308,7 +1308,7 @@ interface PtStepperProps {
   unit?: string;
 }
 
-const PtStepper: React.FC<PtStepperProps> = ({
+export const PtStepper: React.FC<PtStepperProps> = ({
   label,
   value,
   onChange,
@@ -1384,7 +1384,7 @@ interface CollapsibleGroupProps {
   children: React.ReactNode;
 }
 
-const CollapsibleGroup: React.FC<CollapsibleGroupProps> = ({
+export const CollapsibleGroup: React.FC<CollapsibleGroupProps> = ({
   title,
   variant = 'group',
   icon: Icon,
@@ -1698,11 +1698,21 @@ interface MarginSliderProps {
   value: number;
   onChange: (value: number) => void;
   unit?: MarginUnit;
+  /** Override the unit-derived range (e.g. cover letter margins). */
+  min?: number;
+  max?: number;
 }
 
-const MarginSlider: React.FC<MarginSliderProps> = ({ label, value, onChange, unit = 'mm' }) => {
-  const min = unit === 'percent' ? 0 : 5;
-  const max = unit === 'percent' ? 10 : 25;
+export const MarginSlider: React.FC<MarginSliderProps> = ({
+  label,
+  value,
+  onChange,
+  unit = 'mm',
+  min: minOverride,
+  max: maxOverride,
+}) => {
+  const min = minOverride ?? (unit === 'percent' ? 0 : 5);
+  const max = maxOverride ?? (unit === 'percent' ? 10 : 25);
   return (
     <div className="flex items-center gap-2">
       <span className=" text-xs w-12 text-ink-soft">{label}:</span>
@@ -1744,7 +1754,7 @@ interface PercentSliderProps {
   onChange: (value: number) => void;
 }
 
-const PercentSlider: React.FC<PercentSliderProps> = ({ label, value, onChange }) => {
+export const PercentSlider: React.FC<PercentSliderProps> = ({ label, value, onChange }) => {
   return (
     <div className="flex items-center gap-2">
       <span className=" text-xs w-24 text-ink-soft">{label}:</span>
@@ -2019,7 +2029,7 @@ interface SwitchRowProps {
   label: string;
 }
 
-const SwitchRow: React.FC<SwitchRowProps> = ({ checked, onChange, label }) => {
+export const SwitchRow: React.FC<SwitchRowProps> = ({ checked, onChange, label }) => {
   return (
     <label className="flex cursor-pointer items-center gap-3">
       <button

@@ -290,6 +290,9 @@ def _azure_foundry_api_version(config: LLMConfig) -> str | None:
     return None
 
 
+GITHUB_MODELS_API_BASE = "https://models.github.ai/inference"
+
+
 def _normalize_api_base(provider: str, api_base: str | None) -> str | None:
     """Normalize api_base for LiteLLM provider-specific expectations.
 
@@ -303,6 +306,11 @@ def _normalize_api_base(provider: str, api_base: str | None) -> str | None:
     that OpenAI-compatible endpoints like llama.cpp (http://localhost:8080/v1)
     round-trip intact. See issue #751.
     """
+    # GitHub Models: LiteLLM's built-in default host (models.inference.ai.azure.com)
+    # no longer resolves, so default to the current endpoint.
+    if provider == "github":
+        return (api_base or "").strip() or GITHUB_MODELS_API_BASE
+
     if not api_base:
         return None
 
@@ -558,6 +566,11 @@ _PROVIDER_KEY_MAP: dict[str, str] = {
     "deepseek": "deepseek",
     "groq": "groq",
     "huggingface": "huggingface",
+    "mistral": "mistral",
+    "cerebras": "cerebras",
+    "together": "together",
+    "cohere": "cohere",
+    "github": "github",
     "ollama": "ollama",
 }
 
@@ -672,6 +685,11 @@ def get_model_name(config: LLMConfig) -> str:
         "deepseek": "deepseek/",
         "groq": "groq/",
         "huggingface": "huggingface/",
+        "mistral": "mistral/",
+        "cerebras": "cerebras/",
+        "together": "together_ai/",
+        "cohere": "cohere_chat/",
+        "github": "github/",
         "ollama": "ollama_chat/",  # ollama_chat/ routes to /api/chat (supports messages array)
     }
 
@@ -693,6 +711,13 @@ def get_model_name(config: LLMConfig) -> str:
             return config.model
         return f"openrouter/{config.model}"
 
+    # GitHub Models ids are "<publisher>/<model>" (e.g. openai/gpt-4o-mini), which
+    # collides with other providers' prefixes, so always route via github/.
+    if config.provider == "github":
+        if config.model.startswith("github/"):
+            return config.model
+        return f"github/{config.model}"
+
     # For other providers, don't add prefix if model already has a known prefix
     known_prefixes = [
         "openrouter/",
@@ -700,6 +725,11 @@ def get_model_name(config: LLMConfig) -> str:
         "gemini/",
         "deepseek/",
         "groq/",
+        "mistral/",
+        "cerebras/",
+        "together_ai/",
+        "cohere_chat/",
+        "github/",
         "azure/",
         "azure_ai/",
         "ollama/",
@@ -1547,6 +1577,16 @@ async def complete_json(
                     config.provider == "azure_foundry"
                     or (truncation_retry and config.provider == "gemini")
                 )
+            ):
+                reasoning_effort = "minimal"
+            # Gemini "lite" models burn hidden thinking tokens on structured
+            # JSON output (slow, and it can truncate the visible answer), so
+            # structured calls start at minimal effort instead of waiting for a
+            # truncation retry to downgrade.
+            if (
+                config.provider == "gemini"
+                and "lite" in model_name.lower()
+                and reasoning_effort in ("low", "medium", "high")
             ):
                 reasoning_effort = "minimal"
             if reasoning_effort:

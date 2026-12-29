@@ -15,6 +15,14 @@ Backend uses LiteLLM to support multiple providers through a unified API:
 | **Google Gemini** | Cloud | Gemini 3 Flash |
 | **OpenRouter** | Cloud | Access to multiple models |
 | **DeepSeek** | Cloud | DeepSeek Chat |
+| **Groq** | Cloud | Fast Llama / Qwen inference |
+| **Hugging Face** | Cloud | Open-source models via Inference API |
+| **Mistral** | Cloud | `mistral/` prefix, default `mistral-small-latest` |
+| **Cerebras** | Cloud | `cerebras/` prefix, default `llama-3.3-70b` |
+| **Together AI** | Cloud | `together_ai/` prefix, default Llama 3.3 70B Turbo |
+| **Cohere** | Cloud | `cohere_chat/` prefix, default `command-a-03-2025` |
+| **GitHub Models** | Cloud | `github/` prefix (GitHub token with Models read), default `openai/gpt-4o-mini`; api_base defaults to `https://models.github.ai/inference` (LiteLLM's built-in host no longer resolves) |
+| **OpenAI-compatible** | Local/self-hosted | llama.cpp, vLLM, LM Studio, any proxy |
 
 ## API Key Handling
 

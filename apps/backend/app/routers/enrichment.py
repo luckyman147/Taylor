@@ -21,6 +21,7 @@ from app.prompts.enrichment import (
     REGENERATE_ITEM_PROMPT,
     REGENERATE_SKILLS_PROMPT,
     REGENERATE_SUMMARY_PROMPT,
+    TRANSLATE_POINTS_PROMPT,
 )
 from app.prompts.templates import detect_language, get_language_name
 from app.services.cover_letter import _resolve_feature_prompt
@@ -44,6 +45,8 @@ from app.schemas.enrichment import (
     RegeneratedItem,
     ResearchCompanyRequest,
     ResearchCompanyResponse,
+    TranslatePointsRequest,
+    TranslatePointsResponse,
 )
 
 logger = logging.getLogger(__name__)
@@ -1099,6 +1102,52 @@ def _clean_project_bullets(raw: object) -> list[str]:
     return bullets[:5]
 
 
+def _extract_resume_text_sample(resume: dict | None) -> str:
+    """Extract a representative text sample from a resume for language detection."""
+    if not resume:
+        return ""
+    processed = resume.get("processed_data")
+    if not isinstance(processed, dict):
+        return str(resume.get("content") or "")
+
+    parts: list[str] = []
+    if summary := str(processed.get("summary") or "").strip():
+        parts.append(summary)
+    personal = processed.get("personalInfo")
+    if isinstance(personal, dict) and (title := str(personal.get("title") or "").strip()):
+        parts.append(title)
+    for exp in (processed.get("workExperience") or [])[:3]:
+        if isinstance(exp, dict):
+            if exp_title := str(exp.get("title") or "").strip():
+                parts.append(exp_title)
+            parts.extend(str(d) for d in (exp.get("description") or [])[:3] if d)
+    for proj in (processed.get("personalProjects") or [])[:2]:
+        if isinstance(proj, dict):
+            parts.extend(str(d) for d in (proj.get("description") or [])[:2] if d)
+    for meta in (processed.get("sectionMeta") or [])[:6]:
+        if isinstance(meta, dict) and (name := str(meta.get("displayName") or "").strip()):
+            parts.append(name)
+
+    sample = " ".join(parts).strip()
+    return sample or str(resume.get("content") or "")
+
+
+async def _resolve_project_bullets_language(request: GenerateProjectBulletsRequest) -> str:
+    """Resolve the output language from prompt, target resume, or explicit setting."""
+    prompt_text = (request.prompt or "").strip()
+    if prompt_text:
+        detected_prompt = detect_language(prompt_text)
+        if detected_prompt and detected_prompt != "en":
+            return get_language_name(detected_prompt)
+
+    if request.resume_id:
+        resume = await db.get_resume(request.resume_id)
+        if detected_resume := detect_language(_extract_resume_text_sample(resume)):
+            return get_language_name(detected_resume)
+
+    return get_language_name(request.output_language)
+
+
 @router.post("/generate-project-bullets", response_model=GenerateProjectBulletsResponse)
 async def generate_project_bullets(
     request: GenerateProjectBulletsRequest,
@@ -1135,6 +1184,7 @@ async def generate_project_bullets(
     else:
         user_instruction = "(No additional user instruction)"
 
+    output_language = await _resolve_project_bullets_language(request)
     prompt = GENERATE_PROJECT_BULLETS_PROMPT.format(
         output_language=output_language,
         name=request.name,
@@ -1156,6 +1206,54 @@ async def generate_project_bullets(
         raise _llm_http_error(e, "generate project bullets") from e
 
     return GenerateProjectBulletsResponse(bullets=_clean_project_bullets(result.get("bullets")))
+
+
+# ============================================
+# Translate Description Points Endpoint
+# ============================================
+
+
+@router.post("/translate-points", response_model=TranslatePointsResponse)
+async def translate_points(request: TranslatePointsRequest) -> TranslatePointsResponse:
+    """Translate resume description points to another language.
+
+    Returns exactly one translated string per input point, in order. If the
+    model returns a mismatched count, the original points are kept for the
+    missing entries so the caller never loses content.
+    """
+    target = get_language_name(request.target_language)
+    source_clause = (
+        f"from {get_language_name(request.source_language)} "
+        if request.source_language
+        else ""
+    )
+
+    prompt = TRANSLATE_POINTS_PROMPT.format(
+        source_clause=source_clause,
+        target_language=target,
+        points_json=json.dumps(request.points, ensure_ascii=False),
+    )
+
+    try:
+        result = await complete_json(prompt, max_tokens=4096, schema_type="diff")
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise _llm_http_error(e, "translate points") from e
+
+    raw = result.get("points")
+    if not isinstance(raw, list) or len(raw) != len(request.points):
+        logger.error("translate_points: unexpected LLM output shape")
+        raise HTTPException(
+            status_code=502,
+            detail="Translation failed. Please try again.",
+        )
+
+    translated = [
+        str(t) if isinstance(t, str) and (t.strip() or not orig.strip()) else orig
+        for t, orig in zip(raw, request.points)
+    ]
+    return TranslatePointsResponse(points=translated)
 
 
 # ============================================

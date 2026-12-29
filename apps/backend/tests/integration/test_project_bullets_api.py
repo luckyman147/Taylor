@@ -90,3 +90,76 @@ async def test_malformed_llm_output_yields_empty_bullets() -> None:
     )
     assert response.status_code == 200
     assert response.json()["bullets"] == []
+
+
+
+async def test_resume_id_detects_french_resume_overriding_default_en() -> None:
+    french_resume = {
+        "resume_id": "res-fr-1",
+        "processed_data": {
+            "summary": "Développeur full-stack expérimenté dans la conception d'applications web.",
+            "workExperience": [
+                {
+                    "title": "Ingénieur logiciel",
+                    "description": [
+                        "Conception et déploiement de services backend pour la gestion des commandes."
+                    ],
+                }
+            ],
+        },
+    }
+    with patch(
+        "app.routers.enrichment.db.get_resume",
+        new_callable=AsyncMock,
+        return_value=french_resume,
+    ):
+        response, mock = await _post(
+            {
+                "name": "Chatty",
+                "readme": _README,
+                "output_language": "en",
+                "resume_id": "res-fr-1",
+            },
+            {"bullets": ["Conception d'une application de chat en temps réel"]},
+        )
+
+    assert response.status_code == 200
+    prompt = mock.await_args.args[0]
+    assert "Generate ALL output text in French" in prompt
+
+
+async def test_french_user_prompt_overrides_default_en() -> None:
+    response, mock = await _post(
+        {
+            "name": "Chatty",
+            "readme": None,
+            "prompt": "Mets en avant l'architecture temps réel et la gestion des connexions",
+            "output_language": "en",
+        },
+        {"bullets": ["Mise en place d'une architecture temps réel"]},
+    )
+
+    assert response.status_code == 200
+    prompt = mock.await_args.args[0]
+    assert "Generate ALL output text in French" in prompt
+
+
+async def test_unknown_resume_id_falls_back_to_output_language() -> None:
+    with patch(
+        "app.routers.enrichment.db.get_resume",
+        new_callable=AsyncMock,
+        return_value=None,
+    ):
+        response, mock = await _post(
+            {
+                "name": "Chatty",
+                "readme": _README,
+                "output_language": "es",
+                "resume_id": "missing-id",
+            },
+            {"bullets": ["Desarrollo de aplicación en tiempo real"]},
+        )
+
+    assert response.status_code == 200
+    prompt = mock.await_args.args[0]
+    assert "Generate ALL output text in Spanish" in prompt

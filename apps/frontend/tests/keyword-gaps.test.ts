@@ -20,6 +20,65 @@ describe('getKeywordGaps', () => {
   });
 });
 
+describe('getKeywordGaps with curated keywords', () => {
+  const jd = 'We are looking for a friendly engineer who can ensure quality across teams.';
+
+  it('scores only the curated list, not every JD word', () => {
+    const gaps = getKeywordGaps(base, jd, ['Python', 'Kubernetes']);
+    expect(gaps.matched).toEqual(['Python']);
+    expect(gaps.missing).toEqual(['Kubernetes']);
+  });
+
+  it('matches multi-word and punctuated keywords', () => {
+    const resume = {
+      summary: 'Built machine learning pipelines with Node.js and CI/CD.',
+    } as ResumeData;
+    const gaps = getKeywordGaps(resume, jd, ['machine learning', 'node.js', 'ci/cd', 'rust']);
+    expect(gaps.matched.sort()).toEqual(['ci/cd', 'machine learning', 'node.js']);
+    expect(gaps.missing).toEqual(['rust']);
+  });
+
+  it('falls back to the every-word heuristic without curated keywords', () => {
+    expect(getKeywordGaps(base, jd, null).missing).toContain('friendly');
+  });
+});
+
+describe('French job descriptions (heuristic fallback)', () => {
+  const jd = 'Nous recherchons un développeur accompagné pour des missions avec React dans une équipe.';
+
+  it('keeps accented words whole and drops French filler', () => {
+    const { missing, matched } = getKeywordGaps({} as ResumeData, jd, null);
+    const all = [...missing, ...matched];
+    expect(all).toContain('developpeur');
+    expect(all).toContain('accompagne');
+    expect(all).toContain('react');
+    for (const junk of ['avec', 'dans', 'des', 'une', 'acc', 'ais']) {
+      expect(all).not.toContain(junk);
+    }
+  });
+
+  it('matches accented resume text against accent-free keywords', () => {
+    const resume = { summary: 'Développeur mobile' } as ResumeData;
+    expect(getKeywordGaps(resume, jd, ['développeur']).matched).toEqual(['développeur']);
+  });
+});
+
+describe('addSkillKeyword with skill groups', () => {
+  const grouped = {
+    additional: { technicalSkills: ['Python'], skillGroups: [{ name: 'Langs', skills: ['Go'] }] },
+  } as ResumeData;
+
+  it('adds to the last group because groups take render priority', () => {
+    const next = addSkillKeyword(grouped, 'Kubernetes');
+    expect(next.additional?.skillGroups?.[0].skills).toEqual(['Go', 'Kubernetes']);
+    expect(grouped.additional?.skillGroups?.[0].skills).toEqual(['Go']);
+  });
+
+  it('dedupes against skills inside groups', () => {
+    expect(addSkillKeyword(grouped, 'go')).toBe(grouped);
+  });
+});
+
 describe('addSkillKeyword', () => {
   it('appends a skill without mutating the input', () => {
     const next = addSkillKeyword(base, 'Kubernetes');

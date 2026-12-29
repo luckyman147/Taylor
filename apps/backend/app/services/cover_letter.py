@@ -35,6 +35,7 @@ from app.prompts.templates import (
     OUTREACH_MESSAGE_PROMPT,
 )
 from app.prompts import get_language_name
+from app.prompts.correspondence import GENERAL_COVER_LETTER_PROMPT
 
 
 def _resolve_feature_prompt(
@@ -278,6 +279,40 @@ async def generate_cover_letter(
         metadata={"trace_name": "cover_letter", "tags": ["email"]},
     )
 
+    return strip_ats_analysis(result)
+
+
+async def generate_general_cover_letter(
+    resume_data: dict[str, Any],
+    language: str = "en",
+    instruction: str | None = None,
+) -> str:
+    """Generate a general introduction letter (who I am + my projects).
+
+    Used for resumes with no job context: no job description, company or role.
+    """
+    prompt = GENERAL_COVER_LETTER_PROMPT.format(
+        resume_data=json.dumps(resume_data),
+        output_language=get_language_name(language),
+    )
+    prompt = "\n\n".join(
+        block
+        for block in (
+            prompt,
+            _build_instruction_block(instruction, "cover letter"),
+            _COVER_LETTER_OUTPUT_CONTRACT,
+        )
+        if block
+    )
+    result = await complete(
+        prompt=prompt,
+        system_prompt=(
+            "You are a professional career coach and resume writer. Write a "
+            "concise, genuine introduction letter. Never invent facts."
+        ),
+        max_tokens=1024,
+        metadata={"trace_name": "cover_letter_general", "tags": ["email"]},
+    )
     return strip_ats_analysis(result)
 
 

@@ -72,6 +72,39 @@ class TestGetModelName:
     def test_groq_prefix(self):
         assert get_model_name(_cfg("groq", "llama-3.1-70b")) == "groq/llama-3.1-70b"
 
+    @pytest.mark.parametrize(
+        ("provider", "model", "expected"),
+        [
+            ("mistral", "mistral-small-latest", "mistral/mistral-small-latest"),
+            ("cerebras", "llama-3.3-70b", "cerebras/llama-3.3-70b"),
+            (
+                "together",
+                "meta-llama/Llama-3.3-70B-Instruct-Turbo",
+                "together_ai/meta-llama/Llama-3.3-70B-Instruct-Turbo",
+            ),
+            ("cohere", "command-a-03-2025", "cohere_chat/command-a-03-2025"),
+            ("github", "openai/gpt-4o-mini", "github/openai/gpt-4o-mini"),
+            ("github", "meta/Llama-3.3-70B-Instruct", "github/meta/Llama-3.3-70B-Instruct"),
+        ],
+    )
+    def test_new_provider_prefixes(self, provider, model, expected):
+        assert get_model_name(_cfg(provider, model)) == expected
+
+    @pytest.mark.parametrize(
+        "model",
+        ["mistral/mistral-small-latest", "cerebras/llama-3.3-70b", "github/openai/gpt-4o-mini"],
+    )
+    def test_new_provider_prefix_not_doubled(self, model):
+        provider = model.split("/")[0]
+        assert get_model_name(_cfg(provider, model)) == model
+
+    def test_github_defaults_api_base_to_current_endpoint(self):
+        from app.llm import GITHUB_MODELS_API_BASE, _normalize_api_base
+
+        assert _normalize_api_base("github", None) == GITHUB_MODELS_API_BASE
+        assert GITHUB_MODELS_API_BASE == "https://models.github.ai/inference"
+        assert _normalize_api_base("github", " https://proxy.example/v1 ") == "https://proxy.example/v1"
+
     def test_existing_known_prefix_is_preserved(self):
         # Model already carries a known prefix → don't add the provider's.
         assert get_model_name(_cfg("anthropic", "anthropic/claude-3-opus")) == "anthropic/claude-3-opus"

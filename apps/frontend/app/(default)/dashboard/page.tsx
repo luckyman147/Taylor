@@ -39,10 +39,10 @@ import {
   deleteResume,
   retryProcessing,
   copyResume,
-  fetchJobDescription,
   type ResumeListItem,
 } from '@/lib/api/resume';
 import { useStatusCache } from '@/lib/context/status-cache';
+import { ONBOARDING_PATH, isOnboardingDone, shouldStartOnboarding } from '@/lib/onboarding';
 
 type ProcessingStatus = 'pending' | 'processing' | 'ready' | 'failed' | 'loading';
 
@@ -72,12 +72,27 @@ export default function DashboardPage() {
     setHasMasterResume,
   } = useStatusCache();
 
-  const loadRequestIdRef = useRef(0);
-  const jobSnippetCacheRef = useRef<Record<string, string>>({});
   const [currentPage, setCurrentPage] = useState(1);
   const ITEMS_PER_PAGE = 6;
 
   const isLlmConfigured = !statusLoading && systemStatus?.llm_configured;
+
+  // First run (fresh clone): send the user through onboarding.
+  useEffect(() => {
+    if (statusLoading) return;
+    if (shouldStartOnboarding(systemStatus, isOnboardingDone())) {
+      router.replace(ONBOARDING_PATH);
+    }
+  }, [statusLoading, systemStatus, router]);
+
+  // Arriving from onboarding with a configured LLM: open the upload dialog.
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('onboarding') === 'upload') {
+      setIsUploadDialogOpen(true);
+      router.replace('/dashboard');
+    }
+  }, [router]);
 
   const anyMasterReady = masters.some((m) => m.processing_status === 'ready');
 
@@ -169,44 +184,15 @@ export default function DashboardPage() {
         setProcessingStatus('loading');
       }
 
-      const filtered = data.filter((r) => !r.is_master);
-      setTailoredResumes(filtered);
-
-      const tailoredWithParent = filtered.filter((r) => r.parent_id);
-      const requestId = ++loadRequestIdRef.current;
-      const jobSnippets: Record<string, string> = {};
-
-      await Promise.all(
-        tailoredWithParent.map(async (r) => {
-          if (jobSnippetCacheRef.current[r.resume_id]) {
-            jobSnippets[r.resume_id] = jobSnippetCacheRef.current[r.resume_id];
-            return;
-          }
-          try {
-            const jd = await fetchJobDescription(r.resume_id);
-            const snippet = (jd?.content || '').slice(0, 80);
-            jobSnippetCacheRef.current[r.resume_id] = snippet;
-            jobSnippets[r.resume_id] = snippet;
-          } catch {
-            jobSnippetCacheRef.current[r.resume_id] = '';
-            jobSnippets[r.resume_id] = '';
-          }
-        })
+      // The list endpoint already includes each tailored resume's job snippet,
+      // so no per-resume /job-description requests are needed.
+      setTailoredResumes(
+        data.filter((r) => !r.is_master).map((r) => ({ ...r, jobSnippet: r.job_snippet || '' }))
       );
-
-      if (requestId === loadRequestIdRef.current) {
-        setTailoredResumes((prev) =>
-          prev.map((r) => ({ ...r, jobSnippet: jobSnippets[r.resume_id] || '' }))
-        );
-      }
     } catch (err) {
       console.error('Failed to load tailored resumes:', err);
     }
   }, [checkResumeStatus]);
-
-  useEffect(() => {
-    loadTailoredResumes();
-  }, [loadTailoredResumes]);
 
   useEffect(() => {
     loadTailoredResumes();

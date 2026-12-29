@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import FileText from 'lucide-react/dist/esm/icons/file-text';
 
 import Resume, { type ResumeData } from '@/components/dashboard/resume-component';
@@ -17,6 +17,73 @@ interface PreviewCacheEntry {
 }
 
 const previewCache = new Map<string, PreviewCacheEntry>();
+
+const STORAGE_PREFIX = 'rm:thumb:';
+const MAX_CONCURRENT_FETCHES = 3;
+
+/** Read a cached preview persisted across page loads (best-effort). */
+function readStoredPreview(resumeId: string, updatedAt: string): PreviewCacheEntry | null {
+  try {
+    const raw = window.localStorage.getItem(STORAGE_PREFIX + resumeId);
+    if (!raw) return null;
+    const entry = JSON.parse(raw) as PreviewCacheEntry;
+    return entry.updatedAt === updatedAt && entry.data ? entry : null;
+  } catch {
+    return null;
+  }
+}
+
+function writeStoredPreview(resumeId: string, entry: PreviewCacheEntry): void {
+  try {
+    window.localStorage.setItem(STORAGE_PREFIX + resumeId, JSON.stringify(entry));
+  } catch {
+    // Quota exceeded or storage unavailable - the in-memory cache still works.
+  }
+}
+
+// Small FIFO queue so a dashboard with many cards doesn't fire every request at once
+// (which starves the request the user actually needs and slows the first paint).
+let activeFetches = 0;
+const fetchQueue: Array<() => void> = [];
+const inflight = new Map<string, Promise<PreviewCacheEntry>>();
+
+function pumpQueue(): void {
+  while (activeFetches < MAX_CONCURRENT_FETCHES && fetchQueue.length > 0) {
+    activeFetches += 1;
+    fetchQueue.shift()!();
+  }
+}
+
+function loadPreview(resumeId: string, updatedAt: string): Promise<PreviewCacheEntry> {
+  const key = `${resumeId}:${updatedAt}`;
+  const existing = inflight.get(key);
+  if (existing) return existing;
+
+  const promise = new Promise<PreviewCacheEntry>((resolve, reject) => {
+    fetchQueue.push(() => {
+      fetchResume(resumeId)
+        .then((data) => {
+          const entry: PreviewCacheEntry = {
+            updatedAt,
+            data: (data.processed_resume as ResumeData | null) ?? null,
+            settings: (data.template_settings as Partial<TemplateSettings> | null) ?? null,
+          };
+          previewCache.set(resumeId, entry);
+          writeStoredPreview(resumeId, entry);
+          resolve(entry);
+        })
+        .catch(reject)
+        .finally(() => {
+          activeFetches -= 1;
+          inflight.delete(key);
+          pumpQueue();
+        });
+    });
+    pumpQueue();
+  });
+  inflight.set(key, promise);
+  return promise;
+}
 
 interface ResumeThumbnailProps {
   resumeId: string;
@@ -46,11 +113,34 @@ export function ResumeThumbnail({
     return cached && cached.updatedAt === updatedAt ? cached : null;
   });
   const [failed, setFailed] = useState(false);
+  const [visible, setVisible] = useState(false);
+  const containerRef = useRef<HTMLDivElement>(null);
 
   const canPreview = !processingStatus || processingStatus === 'ready';
 
+  // Only start loading once the card is (about to be) on screen.
   useEffect(() => {
-    if (!canPreview) return;
+    const node = containerRef.current;
+    if (!node || visible) return;
+    if (typeof IntersectionObserver === 'undefined') {
+      setVisible(true);
+      return;
+    }
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) {
+          setVisible(true);
+          observer.disconnect();
+        }
+      },
+      { rootMargin: '200px' }
+    );
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [visible]);
+
+  useEffect(() => {
+    if (!canPreview || !visible) return;
 
     const cached = previewCache.get(resumeId);
     if (cached && cached.updatedAt === updatedAt) {
@@ -58,19 +148,19 @@ export function ResumeThumbnail({
       return;
     }
 
+    const stored = readStoredPreview(resumeId, updatedAt);
+    if (stored) {
+      previewCache.set(resumeId, stored);
+      setPreview(stored);
+      return;
+    }
+
     let cancelled = false;
     setFailed(false);
 
-    fetchResume(resumeId)
-      .then((data) => {
-        if (cancelled) return;
-        const entry: PreviewCacheEntry = {
-          updatedAt,
-          data: (data.processed_resume as ResumeData | null) ?? null,
-          settings: (data.template_settings as Partial<TemplateSettings> | null) ?? null,
-        };
-        previewCache.set(resumeId, entry);
-        setPreview(entry);
+    loadPreview(resumeId, updatedAt)
+      .then((entry) => {
+        if (!cancelled) setPreview(entry);
       })
       .catch(() => {
         if (!cancelled) setFailed(true);
@@ -79,7 +169,7 @@ export function ResumeThumbnail({
     return () => {
       cancelled = true;
     };
-  }, [resumeId, updatedAt, canPreview]);
+  }, [resumeId, updatedAt, canPreview, visible]);
 
   const settings = useMemo(
     () => normalizeTemplateSettings(preview?.settings ?? undefined),
@@ -118,6 +208,7 @@ export function ResumeThumbnail({
 
   return (
     <div
+      ref={containerRef}
       aria-hidden="true"
       className={cn(
         'relative shrink-0 overflow-hidden rounded-md border border-ink/15 bg-white',

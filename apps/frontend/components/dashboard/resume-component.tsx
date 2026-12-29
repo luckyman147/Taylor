@@ -113,6 +113,7 @@ export interface SectionMeta {
   isDefault: boolean; // True for built-in sections
   isVisible: boolean; // Whether to show in resume
   order: number; // Display order (0 = first after personalInfo)
+  icon?: string; // Optional icon id picked in the builder
 }
 
 // Generic item for custom item-based sections

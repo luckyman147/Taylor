@@ -3,7 +3,13 @@
 import * as React from 'react';
 import { cn } from '@/lib/utils';
 import { useTranslations } from '@/lib/i18n';
-import { MarkdownContent } from '@/components/common/markdown-content';
+import { renderMarkdownHtml } from '@/lib/utils/markdown';
+import { PAGE_DIMENSIONS, mmToPx } from '@/lib/constants/page-dimensions';
+import { CoverLetterSheet } from '@/components/cover-letter/cover-letter-sheet';
+import {
+  DEFAULT_COVER_LETTER_SETTINGS,
+  type CoverLetterSettings,
+} from '@/lib/types/cover-letter-settings';
 
 export interface CoverLetterPersonalInfo {
   name?: string;
@@ -21,16 +27,20 @@ export interface CoverLetterPreviewProps {
   content: string;
   /** Personal info for header */
   personalInfo: CoverLetterPersonalInfo;
-  /** Page size for styling */
-  pageSize?: 'A4' | 'LETTER';
+  /** Design settings (the same ones the PDF is rendered with) */
+  settings?: CoverLetterSettings;
   /** Additional class names */
   className?: string;
 }
 
+/**
+ * Live cover letter preview. Renders the exact `CoverLetterSheet` the PDF uses,
+ * at true paper size, scaled down to fit the available width.
+ */
 export function CoverLetterPreview({
   content,
   personalInfo,
-  pageSize = 'A4',
+  settings = DEFAULT_COVER_LETTER_SETTINGS,
   className,
 }: CoverLetterPreviewProps) {
   const { t, locale } = useTranslations();
@@ -38,7 +48,7 @@ export function CoverLetterPreview({
   // mismatch hydration. Compute it only after the component is mounted.
   const [mounted, setMounted] = React.useState(false);
   React.useEffect(() => setMounted(true), []);
-  const today = mounted
+  const dateText = mounted
     ? new Intl.DateTimeFormat(locale, {
         year: 'numeric',
         month: 'long',
@@ -46,45 +56,62 @@ export function CoverLetterPreview({
       }).format(new Date())
     : '';
 
+  const containerRef = React.useRef<HTMLDivElement>(null);
+  const sheetRef = React.useRef<HTMLDivElement>(null);
+  const [scale, setScale] = React.useState(1);
+  const [sheetHeight, setSheetHeight] = React.useState<number | null>(null);
+  const dims = PAGE_DIMENSIONS[settings.pageSize];
+  const pageWidthPx = mmToPx(dims.width);
+
+  React.useEffect(() => {
+    const container = containerRef.current;
+    if (!container || typeof ResizeObserver === 'undefined') return;
+    const update = () => {
+      const available = container.clientWidth;
+      if (available > 0) setScale(Math.min(1, available / pageWidthPx));
+      if (sheetRef.current) setSheetHeight(sheetRef.current.offsetHeight);
+    };
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(container);
+    if (sheetRef.current) observer.observe(sheetRef.current);
+    return () => observer.disconnect();
+  }, [pageWidthPx]);
+
+  const bodyHtml = React.useMemo(() => renderMarkdownHtml(content || ''), [content]);
+
   return (
     <div
+      ref={containerRef}
+      data-testid="cover-letter-preview"
       className={cn(
         'overflow-hidden rounded-2xl border border-[#e6e3dc] bg-white shadow-sw-xs',
         className
       )}
     >
       <div
-        className={cn('mx-auto p-8 md:p-12', pageSize === 'A4' ? 'min-h-[297mm]' : 'min-h-[11in]')}
         style={{
-          maxWidth: pageSize === 'A4' ? '210mm' : '8.5in',
+          width: '100%',
+          height: sheetHeight ? sheetHeight * scale : undefined,
+          overflow: 'hidden',
         }}
       >
-        {/* Header - Personal Info */}
-        <header className="mb-8 border-b border-[#e6e3dc] pb-5">
-          <h1 className="text-2xl font-bold tracking-tight text-ink">
-            {personalInfo.name || t('coverLetter.preview.defaultName')}
-          </h1>
-          <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-ink-soft">
-            {personalInfo.email && <span>{personalInfo.email}</span>}
-            {personalInfo.phone && <span>{personalInfo.phone}</span>}
-            {personalInfo.location && <span>{personalInfo.location}</span>}
-            {personalInfo.linkedin && <span>{personalInfo.linkedin}</span>}
-          </div>
-        </header>
-
-        {/* Date */}
-        <div className="mb-8 pb-3 text-sm text-ink-soft">{today}</div>
-
-        {/* Body (markdown-aware) */}
-        <div className="space-y-4">
-          {content && content.trim().length > 0 ? (
-            <MarkdownContent content={content} />
-          ) : (
-            <div className="py-12 text-center text-steel-grey">
-              <p className="text-sm">{t('coverLetter.preview.emptyTitle')}</p>
-              <p className="mt-2 text-xs">{t('coverLetter.preview.emptyDescription')}</p>
-            </div>
-          )}
+        <div
+          ref={sheetRef}
+          style={{
+            width: pageWidthPx,
+            transform: `scale(${scale})`,
+            transformOrigin: 'top left',
+          }}
+        >
+          <CoverLetterSheet
+            settings={settings}
+            personalInfo={personalInfo}
+            bodyHtml={bodyHtml}
+            dateText={dateText}
+            nameFallback={t('coverLetter.preview.defaultName')}
+            emptyText={t('coverLetter.preview.emptyTitle')}
+          />
         </div>
       </div>
     </div>

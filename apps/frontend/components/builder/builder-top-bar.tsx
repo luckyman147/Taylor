@@ -8,10 +8,16 @@ import {
   ChevronDown,
   Download,
   Eye,
+  Languages,
   Loader2,
   MoreVertical,
+  Redo2,
+  Save,
+  Sparkles,
+  Undo2,
 } from 'lucide-react';
 import { useTranslations } from '@/lib/i18n';
+import { locales, localeNames, type Locale } from '@/i18n/config';
 
 export type EditorMode = 'content' | 'design' | 'tailor';
 export type DocumentTab = 'resume' | 'cover-letter' | 'outreach' | 'interview-prep' | 'jd-match';
@@ -30,6 +36,8 @@ interface OverflowActions {
   onSave: () => void;
   onSaveAsMaster: () => void;
   onRegenerate: () => void;
+  /** Opens the "import from another resume" dialog; entry hidden when absent. */
+  onImportFromResume?: () => void;
 }
 
 interface BuilderTopBarProps {
@@ -38,7 +46,7 @@ interface BuilderTopBarProps {
   saveState: SaveState;
   mode: EditorMode;
   onModeChange: (mode: EditorMode) => void;
-  /** Content/Design/Tailor only applies to the resume document. */
+  /** Content/Design (+ Tailor for the resume) toggle; hidden for documents without design. */
   showModeToggle: boolean;
   activeDocument: DocumentTab;
   documents: Array<{ id: DocumentTab; label: string; available: boolean }>;
@@ -51,9 +59,17 @@ interface BuilderTopBarProps {
   hideDownload?: boolean;
   overflow: OverflowActions;
   onTogglePreview: () => void;
+  /** Translate the resume into another language; button hidden when absent. */
+  translate?: {
+    isTranslating: boolean;
+    /** Chunks translated so far; null until the first progress event arrives. */
+    progress?: { done: number; total: number } | null;
+    disabled?: boolean;
+    onTranslate: (target: Locale) => void;
+  };
 }
 
-type OpenMenu = 'documents' | 'more' | null;
+type OpenMenu = 'documents' | 'more' | 'translate' | null;
 
 const MENU_ITEM =
   'flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm hover:bg-secondary disabled:cursor-not-allowed disabled:opacity-40';
@@ -75,6 +91,7 @@ export function BuilderTopBar({
   hideDownload,
   overflow,
   onTogglePreview,
+  translate,
 }: BuilderTopBarProps) {
   const { t } = useTranslations();
   const [open, setOpen] = useState<OpenMenu>(null);
@@ -115,6 +132,8 @@ export function BuilderTopBar({
     { id: 'design', label: t('builder.editorModes.design') },
     { id: 'tailor', label: t('builder.redesign.topbar.modeTailor') },
   ];
+  // Tailoring is resume-only; the cover letter only has Content and Design.
+  const visibleModes = activeDocument === 'resume' ? modes : modes.filter((m) => m.id !== 'tailor');
   const activeDoc = documents.find((d) => d.id === activeDocument);
 
   return (
@@ -168,12 +187,35 @@ export function BuilderTopBar({
 
       <span className="flex-1" />
 
+      <div className="flex items-center gap-1">
+        <button
+          type="button"
+          onClick={overflow.onUndo}
+          disabled={!overflow.canUndo}
+          aria-label={t('builder.actions.undo')}
+          title={t('builder.actions.undo')}
+          className="grid h-8 w-8 place-items-center rounded-lg text-ink-soft hover:bg-secondary disabled:cursor-not-allowed disabled:opacity-40"
+        >
+          <Undo2 className="h-4 w-4" aria-hidden="true" />
+        </button>
+        <button
+          type="button"
+          onClick={overflow.onRedo}
+          disabled={!overflow.canRedo}
+          aria-label={t('builder.actions.redo')}
+          title={t('builder.actions.redo')}
+          className="grid h-8 w-8 place-items-center rounded-lg text-ink-soft hover:bg-secondary disabled:cursor-not-allowed disabled:opacity-40"
+        >
+          <Redo2 className="h-4 w-4" aria-hidden="true" />
+        </button>
+      </div>
+
       {showModeToggle && (
         <div
           role="group"
           className="inline-flex rounded-xl border border-border bg-secondary p-0.5"
         >
-          {modes.map((m) => (
+          {visibleModes.map((m) => (
             <button
               key={m.id}
               type="button"
@@ -196,6 +238,104 @@ export function BuilderTopBar({
         className="grid h-8 w-8 place-items-center rounded-lg text-ink-soft hover:bg-secondary md:hidden"
       >
         <Eye className="h-4 w-4" aria-hidden="true" />
+      </button>
+
+      {translate && activeDocument === 'resume' && (
+        <div className="relative">
+          <button
+            type="button"
+            aria-haspopup="menu"
+            aria-expanded={open === 'translate'}
+            onClick={() => setOpen(open === 'translate' ? null : 'translate')}
+            disabled={translate.disabled || translate.isTranslating}
+            aria-label={t('builder.actions.translate')}
+            title={t('builder.actions.translate')}
+            className="relative inline-flex items-center gap-1.5 rounded-xl border border-border bg-white px-3 py-1.5 text-sm hover:bg-secondary disabled:cursor-not-allowed disabled:opacity-40"
+          >
+            {translate.isTranslating ? (
+              <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+            ) : (
+              <Languages className="h-4 w-4" aria-hidden="true" />
+            )}
+            <span className="hidden md:inline">
+              {!translate.isTranslating
+                ? t('builder.actions.translate')
+                : translate.progress && translate.progress.total > 0
+                  ? t('builder.actions.translatingProgress', {
+                      percent: Math.round(
+                        (translate.progress.done / translate.progress.total) * 100
+                      ),
+                    })
+                  : t('builder.actions.translating')}
+            </span>
+            {translate.isTranslating && (
+              <span
+                role="progressbar"
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-valuenow={
+                  translate.progress && translate.progress.total > 0
+                    ? Math.round((translate.progress.done / translate.progress.total) * 100)
+                    : 0
+                }
+                className="absolute inset-x-2 bottom-0.5 h-0.5 overflow-hidden rounded bg-secondary"
+              >
+                <span
+                  className="block h-full bg-primary transition-all duration-300"
+                  style={{
+                    width: `${
+                      translate.progress && translate.progress.total > 0
+                        ? Math.max(5, (translate.progress.done / translate.progress.total) * 100)
+                        : 5
+                    }%`,
+                  }}
+                />
+              </span>
+            )}
+          </button>
+          {open === 'translate' && (
+            <div
+              role="menu"
+              className="absolute right-0 top-full z-30 mt-1 min-w-44 rounded-xl border border-border bg-white p-1.5 shadow-sw-lg"
+            >
+              {locales.map((code) => (
+                <button
+                  key={code}
+                  type="button"
+                  role="menuitem"
+                  onClick={run(() => translate.onTranslate(code))}
+                  className={MENU_ITEM}
+                >
+                  {localeNames[code]}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
+      <button
+        type="button"
+        onClick={overflow.onRegenerate}
+        disabled={!overflow.canRegenerate}
+        aria-label={t('builder.regenerate.buttonLabel')}
+        title={t('builder.regenerate.buttonLabel')}
+        className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-white px-3 py-1.5 text-sm hover:bg-secondary disabled:cursor-not-allowed disabled:opacity-40"
+      >
+        <Sparkles className="h-4 w-4" aria-hidden="true" />
+        <span className="hidden md:inline">{t('builder.regenerate.buttonLabel')}</span>
+      </button>
+
+      <button
+        type="button"
+        onClick={overflow.onSave}
+        disabled={!overflow.canSave}
+        aria-label={t('common.save')}
+        title={t('common.save')}
+        className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-white px-3 py-1.5 text-sm font-medium hover:bg-secondary disabled:cursor-not-allowed disabled:opacity-40"
+      >
+        <Save className="h-4 w-4" aria-hidden="true" />
+        <span className="hidden md:inline">{t('common.save')}</span>
       </button>
 
       <button
@@ -266,43 +406,16 @@ export function BuilderTopBar({
           role="menu"
           className="absolute right-3 top-12 z-30 min-w-56 rounded-xl border border-border bg-white p-1.5 shadow-sw-lg"
         >
-          <button
-            type="button"
-            role="menuitem"
-            disabled={!overflow.canUndo}
-            onClick={run(overflow.onUndo)}
-            className={MENU_ITEM}
-          >
-            {t('builder.actions.undo')}
-          </button>
-          <button
-            type="button"
-            role="menuitem"
-            disabled={!overflow.canRedo}
-            onClick={run(overflow.onRedo)}
-            className={MENU_ITEM}
-          >
-            {t('builder.actions.redo')}
-          </button>
-          <hr className="my-1 border-border" />
-          <button
-            type="button"
-            role="menuitem"
-            disabled={!overflow.canRegenerate}
-            onClick={run(overflow.onRegenerate)}
-            className={MENU_ITEM}
-          >
-            {t('builder.regenerate.buttonLabel')}
-          </button>
-          <button
-            type="button"
-            role="menuitem"
-            disabled={!overflow.canSave}
-            onClick={run(overflow.onSave)}
-            className={MENU_ITEM}
-          >
-            {t('common.save')}
-          </button>
+          {overflow.onImportFromResume && activeDocument === 'resume' && (
+            <button
+              type="button"
+              role="menuitem"
+              onClick={run(overflow.onImportFromResume)}
+              className={MENU_ITEM}
+            >
+              {t('builder.redesign.import.menuItem')}
+            </button>
+          )}
           <button
             type="button"
             role="menuitem"

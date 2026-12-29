@@ -11,23 +11,33 @@ interface MatchStripProps {
   resumeData: ResumeData;
   /** Job description of a tailored resume; enables the keyword part. */
   jobDescription?: string | null;
+  /** Curated JD keywords from the backend; enables an accurate keyword match. */
+  jobKeywords?: readonly string[] | null;
   onAddKeyword: (keyword: string) => void;
 }
 
 const MAX_MISSING_CHIPS = 8;
 const MAX_MATCHED_CHIPS = 5;
 
-export function MatchStrip({ resumeData, jobDescription, onAddKeyword }: MatchStripProps) {
+export function MatchStrip({
+  resumeData,
+  jobDescription,
+  jobKeywords,
+  onAddKeyword,
+}: MatchStripProps) {
   const { t } = useTranslations();
   const [expanded, setExpanded] = useState(false);
 
   // Deferred so typing never waits on the scoring pass.
   const deferred = useDeferredValue(resumeData);
   const stats = useMemo(
-    () => computeResumeStats(deferred, jobDescription),
-    [deferred, jobDescription]
+    () => computeResumeStats(deferred, jobDescription, jobKeywords),
+    [deferred, jobDescription, jobKeywords]
   );
-  const gaps = useMemo(() => getKeywordGaps(deferred, jobDescription), [deferred, jobDescription]);
+  const gaps = useMemo(
+    () => getKeywordGaps(deferred, jobDescription, jobKeywords),
+    [deferred, jobDescription, jobKeywords]
+  );
 
   const hasJob = Boolean(jobDescription && jobDescription.trim());
   const score = Math.round(stats.overall);

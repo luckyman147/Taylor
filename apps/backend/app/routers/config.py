@@ -269,6 +269,7 @@ _PROVIDER_MODELS: dict[str, list[str]] = {
         "gemini-3.7-flash",
         "gemini-3.6-flash",
         "gemini-3.5-flash",
+        "gemini-3.5-flash-lite",
         "gemini-3.1-flash-lite",
         "gemini-3.1-pro-preview",
         "gemini-3-flash-preview",
@@ -291,6 +292,42 @@ _PROVIDER_MODELS: dict[str, list[str]] = {
         "gemma2-9b-it",
         "mixtral-8x7b-32768",
         "qwen-qwq-32b",
+    ],
+    "mistral": [
+        "mistral-small-latest",
+        "mistral-medium-latest",
+        "mistral-large-latest",
+        "ministral-8b-latest",
+        "open-mistral-nemo",
+        "magistral-small-latest",
+    ],
+    "cerebras": [
+        "llama-3.3-70b",
+        "llama3.1-8b",
+        "gpt-oss-120b",
+        "qwen-3-32b",
+    ],
+    "together": [
+        "meta-llama/Llama-3.3-70B-Instruct-Turbo",
+        "Qwen/Qwen2.5-7B-Instruct-Turbo",
+        "deepseek-ai/DeepSeek-V3",
+        "moonshotai/Kimi-K2-Instruct",
+        "openai/gpt-oss-120b",
+    ],
+    "cohere": [
+        "command-a-03-2025",
+        "command-r-plus-08-2024",
+        "command-r-08-2024",
+        "command-r7b-12-2024",
+    ],
+    "github": [
+        "openai/gpt-4o-mini",
+        "openai/gpt-4o",
+        "openai/gpt-4.1-mini",
+        "openai/gpt-4.1",
+        "meta/Llama-3.3-70B-Instruct",
+        "mistral-ai/Mistral-Large-2411",
+        "deepseek/DeepSeek-R1",
     ],
     "huggingface": [
         "meta-llama/Llama-3.3-70B-Instruct",
@@ -614,6 +651,11 @@ SUPPORTED_PROVIDERS = [
     "deepseek",
     "groq",
     "huggingface",
+    "mistral",
+    "cerebras",
+    "together",
+    "cohere",
+    "github",
     "openai_compatible",
     "ollama",
 ]
@@ -717,6 +759,41 @@ async def update_api_keys(request: ApiKeysUpdateRequest) -> ApiKeysUpdateRespons
         elif "huggingface" in stored_keys:
             del stored_keys["huggingface"]
         updated.append("huggingface")
+
+    if request.mistral is not None:
+        if request.mistral:
+            stored_keys["mistral"] = request.mistral
+        elif "mistral" in stored_keys:
+            del stored_keys["mistral"]
+        updated.append("mistral")
+
+    if request.cerebras is not None:
+        if request.cerebras:
+            stored_keys["cerebras"] = request.cerebras
+        elif "cerebras" in stored_keys:
+            del stored_keys["cerebras"]
+        updated.append("cerebras")
+
+    if request.together is not None:
+        if request.together:
+            stored_keys["together"] = request.together
+        elif "together" in stored_keys:
+            del stored_keys["together"]
+        updated.append("together")
+
+    if request.cohere is not None:
+        if request.cohere:
+            stored_keys["cohere"] = request.cohere
+        elif "cohere" in stored_keys:
+            del stored_keys["cohere"]
+        updated.append("cohere")
+
+    if request.github is not None:
+        if request.github:
+            stored_keys["github"] = request.github
+        elif "github" in stored_keys:
+            del stored_keys["github"]
+        updated.append("github")
 
     if request.openai_compatible is not None:
         if request.openai_compatible:

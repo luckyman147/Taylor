@@ -356,26 +356,42 @@ class TestMatchedProjectsInPreview:
         with ExitStack() as stack:
             for stub in _preview_stubs(resume_data):
                 stack.enter_context(stub)
+            # The picker must not wait on an LLM bullet pass: bullets are
+            # written only for the selection, during the preview.
+            bullets_mock = stack.enter_context(
+                patch(
+                    "app.services.matched_projects.generate_project_bullets",
+                    new_callable=AsyncMock,
+                    return_value=_BULLETS,
+                )
+            )
             async with _client() as client:
                 resp = await client.post(
                     "/api/v1/resumes/improve/projects-suggestions",
                     json={"resume_id": resume_id, "job_id": job_id},
                 )
         assert resp.status_code == 200, resp.text
+        bullets_mock.assert_not_awaited()
         data = resp.json()["data"]
         projects = data["projects"]
-        assert [p["name"] for p in projects] == [
+        # Best keyword matches first, then every other career project (score 0)
+        # so the user can pick any of their projects in the picker.
+        matched = [p for p in projects if p["score"] > 0]
+        others = [p for p in projects if p["score"] == 0]
+        assert [p["name"] for p in matched] == [
             "Docker Swarm Dashboard",
             "OpenAPI Generator",
         ]
-        assert projects[0]["score"] == 7
-        assert projects[1]["score"] == 6
+        assert matched[0]["score"] == 7
+        assert matched[1]["score"] == 6
+        assert projects[: len(matched)] == matched  # matches come first
+        assert [p["name"] for p in others] == ["Chess Engine in C"]
         assert all(p["already_in_resume"] is False for p in projects)
-        assert projects[0]["description"] == _BULLETS["docker swarm dashboard"]
-        assert projects[1]["description"] == _BULLETS["openapi generator"]
+        assert all(p["description"] == [] for p in projects)
+        assert data["warnings"] == []
         assert projects[1]["github"] == "https://github.com/user/openapi-generator"
 
-    async def test_suggestions_without_matches_returns_empty(
+    async def test_suggestions_without_matches_still_lists_all_projects(
         self, isolated_db, sample_resume
     ):
         resume_id, job_id, resume_data = await _seed_resume_and_job(
@@ -402,7 +418,10 @@ class TestMatchedProjectsInPreview:
                     json={"resume_id": resume_id, "job_id": job_id},
                 )
         assert resp.status_code == 200, resp.text
-        assert resp.json()["data"]["projects"] == []
+        projects = resp.json()["data"]["projects"]
+        # Nothing matches, but every career project is still pickable.
+        assert len(projects) == 3
+        assert all(p["score"] == 0 for p in projects)
 
     async def test_preview_uses_user_selected_projects(
         self, isolated_db, sample_resume, monkeypatch

@@ -336,6 +336,22 @@ export function renameSection(
 }
 
 /**
+ * Set (or clear, with undefined) a section's icon. Returns a new SectionMeta array.
+ */
+export function setSectionIcon(
+  sections: SectionMeta[],
+  sectionId: string,
+  icon: string | undefined
+): SectionMeta[] {
+  return sections.map((s) => {
+    if (s.id !== sectionId) return s;
+    const { icon: _old, ...rest } = s;
+    void _old;
+    return icon ? { ...rest, icon } : rest;
+  });
+}
+
+/**
  * Toggle a section's visibility. Returns a new SectionMeta array.
  */
 export function toggleSectionVisibility(sections: SectionMeta[], sectionId: string): SectionMeta[] {

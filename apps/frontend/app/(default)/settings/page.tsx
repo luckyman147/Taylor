@@ -84,6 +84,11 @@ const PROVIDERS: LLMProvider[] = [
   'deepseek',
   'groq',
   'huggingface',
+  'mistral',
+  'cerebras',
+  'together',
+  'cohere',
+  'github',
   'ollama',
 ];
 
@@ -126,6 +131,8 @@ export default function SettingsPage() {
   // LLM Config state
   const [provider, setProvider] = useState<LLMProvider>('openai');
   const [model, setModel] = useState('');
+  // True after choosing "Custom…" so the free-text model input shows even while it is empty.
+  const [customModelMode, setCustomModelMode] = useState(false);
   const [apiKey, setApiKey] = useState('');
   const [apiBase, setApiBase] = useState('');
   const [hasStoredApiKey, setHasStoredApiKey] = useState(false);
@@ -432,6 +439,7 @@ export default function SettingsPage() {
   // Handle provider change
   const handleProviderChange = (newProvider: LLMProvider) => {
     setProvider(newProvider);
+    setCustomModelMode(false);
     setModel(PROVIDER_INFO[newProvider].defaultModel);
 
     if (newProvider === 'azure_foundry' && provider !== 'azure_foundry') {
@@ -992,7 +1000,8 @@ export default function SettingsPage() {
                       </Label>
                       {(() => {
                         const models = providerModels;
-                        const isCustom = model && !models.includes(model);
+                        const isCustom =
+                          customModelMode || Boolean(model && !models.includes(model));
                         const freeLabel = t('settings.llmConfiguration.free');
                         const modelLabel = (m: string) =>
                           freeModels.includes(m) ? `${m} — ${freeLabel}` : m;
@@ -1013,8 +1022,10 @@ export default function SettingsPage() {
                               value={isCustom ? '__custom__' : model}
                               onChange={(e) => {
                                 if (e.target.value === '__custom__') {
+                                  setCustomModelMode(true);
                                   setModel('');
                                 } else {
+                                  setCustomModelMode(false);
                                   setModel(e.target.value);
                                 }
                               }}
@@ -1025,7 +1036,9 @@ export default function SettingsPage() {
                                   {modelLabel(m)}
                                 </option>
                               ))}
-                              {isCustom && <option value={model}>{modelLabel(model)}</option>}
+                              {isCustom && model && !models.includes(model) && (
+                                <option value={model}>{modelLabel(model)}</option>
+                              )}
                               <option value="__custom__">Custom…</option>
                             </select>
                             {isCustom && (
@@ -1034,6 +1047,7 @@ export default function SettingsPage() {
                                 value={model}
                                 onChange={(e) => setModel(e.target.value)}
                                 placeholder="Enter custom model name"
+                                autoFocus={customModelMode}
                                 className="rounded-2xl border-[#e6e3dc] focus:border-primary focus:ring-primary/20"
                               />
                             )}

@@ -331,6 +331,9 @@
     },
     "sectionHeader": {
       "renameSection": "Rename section",
+      "changeIcon": "Change icon",
+      "chooseIcon": "Choose an icon",
+      "defaultIcon": "Default",
       "customTag": "Custom",
       "hiddenFromPdfTag": "Hidden from PDF",
       "hideSection": "Hide section",
@@ -340,6 +343,22 @@
       "deleteSection": "Delete section",
       "deleteTitle": "Delete Section",
       "deleteDescription": "Are you sure you want to delete \"{name}\"? This action cannot be undone."
+    },
+    "stats": {
+      "words": "{count} words",
+      "atsEstimate": "ATS estimate",
+      "target": "Page target",
+      "targetAny": "Any",
+      "overflow": "Resume is {pages} pages; your target is {target}. Shorten bullets or tighten spacing.",
+      "openDesign": "Open design",
+      "keywordMatch": "Keyword match",
+      "sections": "Sections",
+      "quantification": "Quantified bullets",
+      "actionVerbs": "Action verbs",
+      "tipQuantify": "Only {count} of {total} bullets contain numbers or metrics.",
+      "tipVerbs": "Only {count} of {total} bullets start with a strong action verb.",
+      "noJobNote": "Estimate from structure and bullet quality. Tailor to a job to add keyword match.",
+      "estimateNote": "Estimate; the score after tailoring may differ."
     },
     "previewTabs": {
       "resume": "RESUME",
@@ -367,7 +386,9 @@
       "coverLetterFooter": "Tip: tailor first for best results.",
       "outreachFooter": "Tip: keep it short and personalized.",
       "interviewPrepDescription": "Generate role-specific interview preparation based on your tailored resume and job description.",
-      "interviewPrepFooter": "Tip: use this after tailoring to prepare truthful, resume-grounded answers."
+      "interviewPrepFooter": "Tip: use this after tailoring to prepare truthful, resume-grounded answers.",
+      "coverLetterGeneralDescription": "Generate a general introduction letter: who you are and the projects you have built, based on your resume. No job description needed.",
+      "coverLetterGeneralFooter": "Tip: tailor your resume to a job for a role-specific letter."
     },
     "regenerateDialog": {
       "title": "Regenerate {title}?",
@@ -466,6 +487,13 @@
       },
       "actions": {
         "addPoint": "Add Point",
+        "translate": "Translate",
+        "translateFrom": "From",
+        "translateTo": "To",
+        "autoDetect": "Auto-detect",
+        "translating": "Translating…",
+        "translateApply": "Translate",
+        "translateError": "Translation failed. Please try again.",
         "togglePointStyle": "Toggle bullet marker"
       },
       "placeholders": {
@@ -818,12 +846,16 @@
     },
     "actions": {
       "undo": "Undo",
+      "redo": "Redo",
       "saveAsMaster": "Save as Master",
       "alreadyMaster": "This resume is already a master",
       "saveMoreOptions": "More save options",
       "saveAsMasterConfirmTitle": "Save as Master Resume?",
       "saveAsMasterConfirmDescription": "This resume will become the base used to tailor future job applications. Other masters are kept.",
-      "saveAsMasterConfirmLabel": "Save as Master"
+      "saveAsMasterConfirmLabel": "Save as Master",
+      "translate": "Translate",
+      "translating": "Translating…",
+      "translatingProgress": "Translating… {percent}%"
     },
     "alerts": {
       "saveNotAvailable": "Save is only available when editing an existing resume.",
@@ -843,7 +875,9 @@
       "outreachSaveFailed": "Failed to save outreach message. Please try again.",
       "coverLetterGenerateFailed": "Failed to generate cover letter: {error}",
       "outreachGenerateFailed": "Failed to generate outreach message: {error}",
-      "interviewPrepGenerateFailed": "Failed to generate interview preparation: {error}"
+      "interviewPrepGenerateFailed": "Failed to generate interview preparation: {error}",
+      "translateSuccess": "CV translated",
+      "translateFailed": "Translation failed. Please try again."
     },
     "projectsDialog": {
       "title": "Add Project from Profile",
@@ -917,7 +951,9 @@
         "title": "Sections",
         "addSection": "Add section",
         "progress": "{done} of {total} complete",
-        "hidden": "Hidden"
+        "hidden": "Hidden",
+        "expand": "Expand sections",
+        "collapse": "Collapse sections"
       },
       "topbar": {
         "documents": "Documents",
@@ -943,6 +979,44 @@
         "verbs": "Action verbs",
         "keywords": "Keyword match"
       },
+      "import": {
+        "menuItem": "Import from another resume…",
+        "title": "Import from another resume",
+        "body": "Pick a resume, then choose the sections, entries or projects to insert into this one.",
+        "pick": "Choose a resume",
+        "noResumes": "You have no other resumes yet.",
+        "failed": "Could not load that resume. Please try again.",
+        "empty": "Nothing to import from this resume.",
+        "selectAll": "Select all",
+        "insert": "Insert {count} selected",
+        "inserted": "Inserted {added}, skipped {skipped} already present.",
+        "sectionButton": "Add from another resume",
+        "done": "Done"
+      },
+      "compare": {
+        "title": "Compare two resumes for this job",
+        "body": "See which of your resumes fits this job better, with an ATS score for each.",
+        "pick": "Choose a resume to compare",
+        "run": "Compare",
+        "running": "Comparing…",
+        "failed": "Comparison failed. Please try again.",
+        "keywords": "Keyword match",
+        "missing": "Missing",
+        "winner": "Best fit: {title}",
+        "tie": "Both resumes fit this job about equally.",
+        "useFromWinner": "Use items from the winner",
+        "sideBySide": "View side by side"
+      },
+      "sideBySide": {
+        "title": "Side-by-side comparison",
+        "body": "Compare the two resumes next to each other.",
+        "identical": "The two resumes have the same content.",
+        "differences": "Different sections: {sections}",
+        "failed": "Could not load that resume.",
+        "other": "Other resume",
+        "current": "current",
+        "custom": "Custom sections"
+      },
       "tailor": {
         "title": "Tailor to this job",
         "subtitle": "These changes would raise your match the most.",
@@ -950,7 +1024,22 @@
         "fixKeywords": "Add {count} missing keywords",
         "fixNumbers": "Add numbers to {count} bullets",
         "fixSummary": "Make your summary specific to this job",
-        "goTo": "Go to {section}"
+        "goTo": "Go to {section}",
+        "reviewTitle": "Competitor review",
+        "reviewBody": "See what the strongest competing candidate has that you don't, with an ATS score.",
+        "reviewRun": "Run competitor review",
+        "reviewRunning": "Reviewing…",
+        "reviewFailed": "Review failed. Please try again.",
+        "reviewWeak": "Why a recruiter may reject you",
+        "reviewCompetitor": "What the strongest competitor has",
+        "reviewLevel": "Where you are already level",
+        "reviewChanges": "Exact changes",
+        "reviewSummary": "Improved summary",
+        "reviewConfirm": "Confirm before using",
+        "reviewAts": "ATS score (estimate)",
+        "reviewBefore": "Before",
+        "reviewAfter": "After",
+        "reviewTips": "Raise your score further"
       },
       "editor": {
         "emptyTitle": "Start your resume",
@@ -1052,6 +1141,20 @@
     "noApiKeyMessage": "> No API key configured. Resume tailoring requires an LLM provider.",
     "configureApiKey": "Configure API Key",
     "configureApiKeyFirst": "Configure API Key First",
+    "image": {
+      "uploadImage": "Upload image",
+      "reading": "Reading image… {progress}%",
+      "organizing": "Organizing the job description…",
+      "waitForImage": "Please wait until the image has been processed.",
+      "hint": "Tip: copy an image of the job posting and press Ctrl+V on this page, or drag it onto the box.",
+      "tooLarge": "This image is too large (max 10 MB).",
+      "unsupportedType": "Unsupported image type. Use PNG, JPG or WebP.",
+      "noText": "No readable text was found in the image.",
+      "notJobPosting": "This image doesn't look like a job posting.",
+      "ocrFailed": "Couldn't read the image. Try another one or paste the text.",
+      "organizeFailed": "Couldn't organize the text automatically, so the raw extracted text was added. Please review it.",
+      "lowConfidence": "The image was hard to read. Please check the text carefully."
+    },
     "charactersCount": "{count} chars",
     "matchScore": "Match Score",
     "suggestions": "Suggestions",
@@ -1079,6 +1182,9 @@
       "awardChanges": "Award Changes",
       "rejectButton": "Reject & Regenerate",
       "confirmButton": "Confirm & Save",
+      "useNew": "Use new",
+      "keepOriginal": "Keep original",
+      "keptCount": "{count} kept as original",
       "warningsTitle": "Refinement Warnings"
     },
     "regenerateDialog": {
@@ -1100,18 +1206,29 @@
       "failedToPreview": "Couldn't preview the resume. Check your API key in Settings, then try again.",
       "failedToConfirm": "Couldn't apply the changes. Please try again."
     },
+    "tab": {
+      "tailoring": "Tailoring…",
+      "input": "Your input needed",
+      "ready": "CV ready"
+    },
     "projectsPicker": {
       "title": "Choose Projects for Your Tailored Resume",
-      "subtitle": "Keep your current Projects section, or choose job-matched projects to replace it.",
+      "subtitle": "Keep your current Projects section, or choose any of your projects to replace it.",
       "modeKeep": "Keep my current projects",
       "modeKeepHint": "Your Projects section stays exactly as it is.",
       "modeChoose": "Choose replacement projects",
-      "modeChooseHint": "Replace your Projects section with up to 4 job-matched projects.",
+      "modeChooseHint": "Replace your Projects section with up to 4 of your projects (best job matches first).",
       "keepNote": "No projects will be added or replaced. Your Projects section stays exactly as it is.",
       "matchScore": "Match",
       "inResume": "Already in resume",
       "noDescription": "No description could be drafted for this project (LLM unavailable).",
       "selectHint": "Select up to {count} projects",
+      "bestMatches": "Best matches for this job",
+      "otherProjects": "Your other projects",
+      "noMatches": "None of your projects match this job's keywords, but you can still pick any of them.",
+      "searchPlaceholder": "Search your projects…",
+      "clearSearch": "Clear search",
+      "noSearchResults": "No project matches your search.",
       "skip": "Use top matches automatically",
       "tailorWithSelection": "Tailor with selection",
       "tailorWithCurrent": "Tailor without changing projects"
@@ -1514,6 +1631,38 @@
     },
     "print": {
       "emptyContent": "No cover letter content available."
+    },
+    "design": {
+      "title": "Cover letter design",
+      "layoutGroup": "Layout",
+      "accentBlack": "Black",
+      "paragraphSpacing": "Paragraph spacing (mm)",
+      "headerLayout": "Sender block",
+      "headerLayouts": {
+        "classic": "Left",
+        "centered": "Centered",
+        "right": "Right",
+        "minimal": "Compact"
+      },
+      "headerRule": "Header line",
+      "headerRules": {
+        "none": "None",
+        "line": "Line",
+        "accent": "Accent"
+      },
+      "showDate": "Show date",
+      "dateAlign": "Date position",
+      "dateAligns": {
+        "left": "Left",
+        "right": "Right"
+      },
+      "signature": "Signature",
+      "signatures": {
+        "none": "None",
+        "line": "Line",
+        "script": "Script"
+      },
+      "signatureHint": "Adds your name under the letter. Choose None if the text already ends with your name."
     }
   },
   "outreach": {
@@ -2785,5 +2934,37 @@
       "title": "No outreach yet",
       "description": "Send emails from the Companies or Contacts pages, then come back to track responses."
     }
+  },
+  "onboarding": {
+    "step": "Step {current} of {total}",
+    "llm": {
+      "title": "Connect an AI provider",
+      "description": "Taylor uses an LLM to parse and tailor your resume. Pick a provider and add your key.",
+      "provider": "Provider",
+      "model": "Model",
+      "baseUrl": "Base URL",
+      "apiKey": "API key",
+      "keyRequired": "An API key is required for this provider.",
+      "baseRequired": "A base URL is required for this provider.",
+      "testing": "Testing connection...",
+      "testFailed": "Connection test failed. Check your key and model.",
+      "saveContinue": "Save and continue",
+      "skip": "Skip for now",
+      "skipHint": "No key? You can still build your profile manually (personal info, education, certifications...) and add a key later in Settings."
+    },
+    "github": {
+      "title": "Connect GitHub (optional)",
+      "description": "Import your repositories as projects. You can skip this and connect later from your profile.",
+      "connect": "Connect GitHub",
+      "unavailable": "GitHub connection is unavailable right now. You can set it up later.",
+      "skipToUpload": "Skip and upload my resume",
+      "skipToProfile": "Skip and edit my profile",
+      "tokenLabel": "Or paste a GitHub personal access token",
+      "tokenConnect": "Connect",
+      "tokenFailed": "Could not connect with that token.",
+      "connected": "Connected to GitHub as {user}."
+    },
+    "stepLlm": "AI provider",
+    "stepGithub": "GitHub (optional)"
   }
 }

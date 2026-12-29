@@ -348,7 +348,7 @@ IMPORTANT RULES:
 # ============================================
 
 
-GENERATE_PROJECT_BULLETS_PROMPT = """You are a professional resume writer. Write resume bullet points for a personal project section.
+GENERATE_PROJECT_BULLETS_PROMPT = """You are a professional resume writer. Write resume bullet points for a personal project section. (Note: even if the project source material or README is in another language, ALL output text MUST be written in {output_language}.)
 
 IMPORTANT: Generate ALL output text in {output_language}.
 
@@ -393,6 +393,32 @@ RULES:
 - Do NOT invent features, metrics, or outcomes that are not present in the source material
 - Do NOT mention or reference the source document (e.g. "README")
 - If the source material is thin, write honest bullets about the project scope, technologies, and role without fabricating details"""
+
+
+# ============================================
+# Translate Description Points
+# ============================================
+
+
+TRANSLATE_POINTS_PROMPT = """You are a professional resume translator.
+
+Translate each resume bullet point below {source_clause}into {target_language}.
+
+RULES:
+- Keep the same number of items, in the same order
+- Preserve meaning, tone, and every fact exactly; do NOT add, remove, or embellish anything
+- Keep any HTML tags (e.g. <p>, <strong>, <em>, <a href="...">) intact; translate only the visible text
+- Do NOT translate proper nouns, product names, technology names, code, URLs, or numbers
+- If an item is empty, return it empty
+- If an item is already in {target_language}, return it unchanged
+
+ITEMS (JSON array):
+{points_json}
+
+OUTPUT FORMAT (JSON only):
+{{
+  "points": ["translated item 1", "translated item 2"]
+}}"""
 
 
 # ============================================

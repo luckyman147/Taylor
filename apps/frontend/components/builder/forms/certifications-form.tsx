@@ -12,6 +12,8 @@ import { AddCertificationDialog } from '@/components/builder/add-certification-d
 interface CertificationsFormProps {
   data: string[];
   onChange: (data: string[]) => void;
+  /** Extra buttons shown inline with the add buttons. */
+  extraActions?: React.ReactNode;
 }
 
 /**
@@ -24,7 +26,11 @@ export function formatCertification(cert: CareerCertification): string {
   return parts.join(' — ');
 }
 
-export const CertificationsForm: React.FC<CertificationsFormProps> = ({ data, onChange }) => {
+export const CertificationsForm: React.FC<CertificationsFormProps> = ({
+  data,
+  onChange,
+  extraActions,
+}) => {
   const { t } = useTranslations();
   const [dialogOpen, setDialogOpen] = React.useState(false);
 
@@ -47,6 +53,7 @@ export const CertificationsForm: React.FC<CertificationsFormProps> = ({ data, on
   return (
     <div className="space-y-6">
       <div className="flex justify-end gap-2">
+        {extraActions}
         <Button
           variant="outline"
           size="sm"

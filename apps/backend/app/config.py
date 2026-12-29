@@ -160,6 +160,11 @@ _LEGACY_PROVIDER_KEY_MAP: dict[str, str] = {
     "openrouter": "openrouter",
     "deepseek": "deepseek",
     "groq": "groq",
+    "mistral": "mistral",
+    "cerebras": "cerebras",
+    "together": "together",
+    "cohere": "cohere",
+    "github": "github",
     "ollama": "ollama",
 }
 
@@ -189,6 +194,11 @@ def _get_llm_api_key_with_fallback() -> str:
         "openrouter": "openrouter",
         "deepseek": "deepseek",
         "groq": "groq",
+        "mistral": "mistral",
+        "cerebras": "cerebras",
+        "together": "together",
+        "cohere": "cohere",
+        "github": "github",
         "ollama": "ollama",
     }
 
@@ -216,6 +226,11 @@ class Settings(BaseSettings):
         "deepseek",
         "groq",
         "huggingface",
+        "mistral",
+        "cerebras",
+        "together",
+        "cohere",
+        "github",
         "ollama",
     ] = "openai"
     llm_model: str = "gpt-5-nano-2025-08-07"

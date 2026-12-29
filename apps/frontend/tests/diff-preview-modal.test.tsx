@@ -108,4 +108,27 @@ describe('DiffPreviewModal', () => {
     expect(onConfirm).toHaveBeenCalledTimes(1);
     expect(onReject).toHaveBeenCalledTimes(1);
   });
+
+  it('filters changes by High Risk Only and All Changes in the 2-pane studio', () => {
+    render(
+      <DiffPreviewModal
+        isOpen
+        onClose={vi.fn()}
+        onReject={vi.fn()}
+        onConfirm={vi.fn()}
+        diffSummary={diffSummary}
+        detailedChanges={detailedChanges}
+      />
+    );
+
+    expect(screen.getByText('new summary')).toBeInTheDocument();
+    expect(screen.getByText('Go')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /High Risk Only/i }));
+    expect(screen.queryByText('new summary')).not.toBeInTheDocument();
+    expect(screen.getByText('Go')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /All Changes/i }));
+    expect(screen.getByText('new summary')).toBeInTheDocument();
+  });
 });

@@ -4,6 +4,10 @@ import type {
 } from '@/components/common/resume_previewer_context';
 import type { ResumeData } from '@/components/dashboard/resume-component';
 import { type TemplateSettings } from '@/lib/types/template-settings';
+import {
+  normalizeCoverLetterSettings,
+  type CoverLetterSettings,
+} from '@/lib/types/cover-letter-settings';
 import { type Locale } from '@/i18n/config';
 import { API_BASE, DEFAULT_TIMEOUT_MS, apiPost, apiPatch, apiDelete, apiFetch } from './client';
 
@@ -77,6 +81,7 @@ interface ResumeResponse {
     title?: string | null;
     is_master?: boolean;
     template_settings?: Record<string, unknown> | null;
+    cover_letter_settings?: Record<string, unknown> | null;
   };
 }
 
@@ -97,6 +102,12 @@ interface ImproveResumeConfirmRequest {
     suggestion: string;
     lineNumber?: number | null;
   }>;
+  rejected_changes?: Array<{
+    field_path: string;
+    change_type: string;
+    original_value?: string | null;
+    new_value?: string | null;
+  }>;
 }
 
 function normalizeResumeId(resumeId: string): string {
@@ -116,7 +127,9 @@ export interface ResumeListItem {
   created_at: string;
   updated_at: string;
   title?: string | null;
-  // Optional lightweight snippet of associated job description (populated client-side)
+  // Leading chars of the associated job description (from the list endpoint)
+  job_snippet?: string | null;
+  // Alias of job_snippet set client-side for display
   jobSnippet?: string;
 }
 
@@ -160,6 +173,28 @@ export async function uploadJobDescriptions(
   if (!res.ok) throw new Error(`Upload failed with status ${res.status}`);
   const data = await res.json();
   return data.job_id[0];
+}
+
+/** Error from `formatJobDescription`; `status` 400 means "not a job posting". */
+export class FormatJobDescriptionError extends Error {
+  constructor(
+    public readonly status: number,
+    message: string
+  ) {
+    super(message);
+    this.name = 'FormatJobDescriptionError';
+  }
+}
+
+/** Organizes raw OCR text of a job-posting image into a clean job description. */
+export async function formatJobDescription(text: string): Promise<string> {
+  const res = await apiPost('/jobs/format-description', { text }, 90_000);
+  if (!res.ok) {
+    throw new FormatJobDescriptionError(res.status, `Formatting failed with status ${res.status}`);
+  }
+  const data = (await res.json()) as { text?: string };
+  if (!data.text) throw new FormatJobDescriptionError(500, 'Empty response');
+  return data.text;
 }
 
 /** A JD-matched career project offered before tailoring (pick from these). */
@@ -272,6 +307,49 @@ export async function updateResume(
   }
   const payload = (await res.json()) as ResumeResponse;
   return payload.data;
+}
+
+/** Translates a resume (content + section headings) without saving it. */
+export async function translateResume(
+  resume: ResumeData,
+  targetLanguage: Locale,
+  onProgress?: (done: number, total: number) => void
+): Promise<ResumeData> {
+  const res = await apiPost(
+    '/resumes/translate',
+    { resume, target_language: targetLanguage },
+    300_000
+  );
+  if (!res.ok || !res.body) {
+    const body = await res.json().catch(() => ({}));
+    throw new Error(body?.detail ?? `Failed to translate resume (status ${res.status}).`);
+  }
+  // NDJSON stream: progress events, then a single result (or error) event.
+  const reader = res.body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = '';
+  let result: ResumeData | null = null;
+  const handleLine = (line: string) => {
+    if (!line.trim()) return;
+    const event = JSON.parse(line) as
+      | { type: 'progress'; done: number; total: number }
+      | { type: 'result'; data: ResumeData }
+      | { type: 'error'; detail?: string };
+    if (event.type === 'progress') onProgress?.(event.done, event.total);
+    else if (event.type === 'result') result = event.data;
+    else throw new Error(event.detail ?? 'Translation failed.');
+  };
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    buffer += decoder.decode(value, { stream: true });
+    const lines = buffer.split(/\r?\n/);
+    buffer = lines.pop() ?? '';
+    lines.forEach(handleLine);
+  }
+  handleLine(buffer);
+  if (!result) throw new Error('Translation ended without a result.');
+  return result;
 }
 
 /** Promotes a resume to master (base for future tailoring). */
@@ -428,6 +506,23 @@ export async function copyResume(
   return res.json();
 }
 
+/** Persists a resume's cover letter design settings (stored per-resume). */
+export async function updateCoverLetterSettings(
+  resumeId: string,
+  settings: CoverLetterSettings
+): Promise<CoverLetterSettings> {
+  const res = await apiPatch(`/resumes/${encodeURIComponent(resumeId)}/cover-letter-settings`, {
+    cover_letter_settings: settings,
+  });
+  if (!res.ok) {
+    const body = await res.json().catch(() => null);
+    const detail = typeof body?.detail === 'string' ? body.detail : undefined;
+    throw new Error(detail ?? `Failed to save cover letter settings (status ${res.status}).`);
+  }
+  const data = (await res.json()) as { cover_letter_settings: unknown };
+  return normalizeCoverLetterSettings(data.cover_letter_settings);
+}
+
 /** Updates the cover letter for a resume */
 export async function updateCoverLetter(resumeId: string, content: string): Promise<void> {
   const res = await apiPatch(`/resumes/${encodeURIComponent(resumeId)}/cover-letter`, { content });
@@ -541,15 +636,21 @@ export async function retryProcessing(resumeId: string): Promise<ResumeUploadRes
 }
 
 /** Fetches the job description used to tailor a resume */
-export async function fetchJobDescription(resumeId: string): Promise<{
+export async function fetchJobDescription(
+  resumeId: string,
+  options?: { ensureKeywords?: boolean }
+): Promise<{
   job_id: string;
   content: string;
   company: string;
   role: string;
   website: string;
   industry: string;
+  /** LLM-extracted JD keywords (required + preferred + general); empty for older jobs. */
+  keywords?: string[];
 }> {
-  const res = await apiFetch(`/resumes/${encodeURIComponent(resumeId)}/job-description`);
+  const query = options?.ensureKeywords ? '?ensure_keywords=true' : '';
+  const res = await apiFetch(`/resumes/${encodeURIComponent(resumeId)}/job-description${query}`);
   if (!res.ok) {
     const text = await res.text().catch(() => '');
     throw new Error(`Failed to fetch job description (status ${res.status}): ${text}`);

@@ -37,14 +37,24 @@ import {
   verticalListSortingStrategy,
 } from '@dnd-kit/sortable';
 import { DraggableListItem } from '../draggable-list-item';
+import { TranslatePointsButton } from '../translate-points-button';
 
 interface ProjectsFormProps {
   data: Project[];
   onChange: (data: Project[]) => void;
   outputLanguage: string;
+  resumeId?: string;
+  /** Extra buttons shown inline with the add buttons. */
+  extraActions?: React.ReactNode;
 }
 
-export const ProjectsForm: React.FC<ProjectsFormProps> = ({ data, onChange, outputLanguage }) => {
+export const ProjectsForm: React.FC<ProjectsFormProps> = ({
+  data,
+  onChange,
+  outputLanguage,
+  resumeId,
+  extraActions,
+}) => {
   const { t } = useTranslations();
   const [dialogOpen, setDialogOpen] = React.useState(false);
 
@@ -160,6 +170,10 @@ export const ProjectsForm: React.FC<ProjectsFormProps> = ({ data, onChange, outp
     );
   };
 
+  const handleTranslateDescription = (id: number, points: string[]) => {
+    onChange(data.map((item) => (item.id === id ? { ...item, description: points } : item)));
+  };
+
   const handleRemoveDescription = (id: number, index: number) => {
     onChange(
       data.map((item) => {
@@ -177,7 +191,8 @@ export const ProjectsForm: React.FC<ProjectsFormProps> = ({ data, onChange, outp
 
   return (
     <div className="space-y-6">
-      <div className="flex justify-end">
+      <div className="flex justify-end gap-2">
+        {extraActions}
         <Button
           variant="outline"
           size="sm"
@@ -280,15 +295,21 @@ export const ProjectsForm: React.FC<ProjectsFormProps> = ({ data, onChange, outp
                       <Label className=" text-xs uppercase tracking-wider text-steel-grey">
                         {t('builder.genericItemForm.fields.descriptionPoints')}
                       </Label>
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => handleAddDescription(item.id)}
-                        className="h-6 text-xs text-primary hover:text-blue-800 hover:bg-primary/5"
-                      >
-                        <Plus className="w-3 h-3 mr-1" />{' '}
-                        {t('builder.genericItemForm.actions.addPoint')}
-                      </Button>
+                      <div className="flex items-start gap-1">
+                        <TranslatePointsButton
+                          points={item.description || []}
+                          onTranslated={(pts) => handleTranslateDescription(item.id, pts)}
+                        />
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => handleAddDescription(item.id)}
+                          className="h-6 text-xs text-primary hover:text-blue-800 hover:bg-primary/5"
+                        >
+                          <Plus className="w-3 h-3 mr-1" />{' '}
+                          {t('builder.genericItemForm.actions.addPoint')}
+                        </Button>
+                      </div>
                     </div>
                     {item.description?.map((desc, idx) => (
                       <div key={idx} className="flex gap-2">
@@ -355,6 +376,7 @@ export const ProjectsForm: React.FC<ProjectsFormProps> = ({ data, onChange, outp
         onOpenChange={setDialogOpen}
         onAdd={handleAddFromDialog}
         outputLanguage={outputLanguage}
+        resumeId={resumeId}
         existingNames={data.map((d) => d.name || '')}
       />
     </div>

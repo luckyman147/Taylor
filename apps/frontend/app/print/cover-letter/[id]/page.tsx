@@ -1,22 +1,21 @@
 /**
  * Cover Letter Print Page
  *
- * This page renders a cover letter for PDF generation.
- * Uses the same API fetch pattern as the resume print page.
+ * Renders a cover letter for PDF generation. It loads the persisted
+ * `cover_letter_settings` (same record the builder's Design section edits) and
+ * renders the shared `CoverLetterSheet`, so the PDF matches the live preview.
+ * The `pageSize` query param (from the PDF endpoint) overrides the stored size.
  */
 
 import { API_BASE } from '@/lib/api/client';
 import { translate } from '@/lib/i18n/server';
 import { resolveLocale } from '@/lib/i18n/locale';
-import { renderMarkdownHtml, MARKDOWN_BODY_CLASSES } from '@/lib/utils/markdown';
-import { cn } from '@/lib/utils';
-
-const PAGE_DIMENSIONS = {
-  A4: { width: 210, height: 297 },
-  LETTER: { width: 215.9, height: 279.4 },
-} as const;
-
-type PageSize = 'A4' | 'LETTER';
+import { renderMarkdownHtml } from '@/lib/utils/markdown';
+import { CoverLetterSheet } from '@/components/cover-letter/cover-letter-sheet';
+import {
+  normalizeCoverLetterSettings,
+  type CoverLetterSettings,
+} from '@/lib/types/cover-letter-settings';
 
 type PageProps = {
   params: Promise<{ id: string }>;
@@ -37,6 +36,7 @@ interface PersonalInfo {
 interface CoverLetterData {
   coverLetter: string;
   personalInfo: PersonalInfo;
+  settings: CoverLetterSettings;
 }
 
 async function fetchCoverLetterData(resumeId: string): Promise<CoverLetterData> {
@@ -49,6 +49,7 @@ async function fetchCoverLetterData(resumeId: string): Promise<CoverLetterData> 
   const payload = (await res.json()) as {
     data: {
       cover_letter?: string;
+      cover_letter_settings?: unknown;
       processed_resume?: {
         personalInfo?: PersonalInfo;
       };
@@ -58,117 +59,42 @@ async function fetchCoverLetterData(resumeId: string): Promise<CoverLetterData> 
   return {
     coverLetter: payload.data.cover_letter || '',
     personalInfo: payload.data.processed_resume?.personalInfo || {},
+    settings: normalizeCoverLetterSettings(payload.data.cover_letter_settings),
   };
-}
-
-function parsePageSize(value: string | undefined): PageSize {
-  if (value === 'A4' || value === 'LETTER') {
-    return value;
-  }
-  return 'A4';
 }
 
 export default async function PrintCoverLetterPage({ params, searchParams }: PageProps) {
   const resolvedParams = await params;
   const resolvedSearchParams = searchParams ? await searchParams : undefined;
 
-  const pageSize = parsePageSize(resolvedSearchParams?.pageSize);
-  const pageDims = PAGE_DIMENSIONS[pageSize];
   const locale = resolveLocale(resolvedSearchParams?.lang);
 
-  // Fetch cover letter data from API (same pattern as resume)
-  const { coverLetter, personalInfo } = await fetchCoverLetterData(resolvedParams.id);
+  const {
+    coverLetter,
+    personalInfo,
+    settings: stored,
+  } = await fetchCoverLetterData(resolvedParams.id);
+  const requestedSize = resolvedSearchParams?.pageSize;
+  const settings: CoverLetterSettings =
+    requestedSize === 'A4' || requestedSize === 'LETTER'
+      ? { ...stored, pageSize: requestedSize }
+      : stored;
 
-  // Standard cover letter margins
-  const margins = { top: 25, right: 25, bottom: 25, left: 25 };
-
-  // Get today's date formatted
-  const today = new Date().toLocaleDateString(locale, {
+  const dateText = new Date().toLocaleDateString(locale, {
     year: 'numeric',
     month: 'long',
     day: 'numeric',
   });
-  const nameFallback = translate(locale, 'resume.defaults.name');
-
-  // Empty font-family fallback keeps `;` out of every generated <p> while
-  // preserving markdown-derived formatting (headings, bold, lists).
-  const bodyHtml = renderMarkdownHtml(coverLetter);
 
   return (
-    <div
-      className="cover-letter-print bg-white"
-      style={{
-        width: `${pageDims.width}mm`,
-        minHeight: `${pageDims.height}mm`,
-        padding: `${margins.top}mm ${margins.right}mm ${margins.bottom}mm ${margins.left}mm`,
-        boxSizing: 'border-box',
-        fontFamily: 'Georgia, serif',
-        color: '#000000',
-      }}
-    >
-      {/* Header - Personal Info */}
-      <header
-        style={{
-          marginBottom: '8mm',
-          paddingBottom: '4mm',
-          borderBottom: '2px solid #000',
-        }}
-      >
-        <h1
-          style={{
-            fontSize: '18pt',
-            fontWeight: 'bold',
-            margin: 0,
-            letterSpacing: '-0.02em',
-          }}
-        >
-          {personalInfo.name || nameFallback}
-        </h1>
-        <div
-          style={{
-            marginTop: '2mm',
-            fontSize: '9pt',
-            fontFamily: 'monospace',
-            color: '#666',
-            display: 'flex',
-            flexWrap: 'wrap',
-            gap: '4mm',
-          }}
-        >
-          {personalInfo.email && <span>{personalInfo.email}</span>}
-          {personalInfo.phone && <span>{personalInfo.phone}</span>}
-          {personalInfo.location && <span>{personalInfo.location}</span>}
-          {personalInfo.linkedin && <span>{personalInfo.linkedin}</span>}
-        </div>
-      </header>
-
-      {/* Date */}
-      <div
-        style={{
-          marginBottom: '8mm',
-          fontSize: '10pt',
-          fontFamily: 'monospace',
-          color: '#666',
-        }}
-      >
-        {today}
-      </div>
-
-      {/* Body (markdown-aware) */}
-      <div style={{ lineHeight: '1.6' }}>
-        {coverLetter.trim().length > 0 ? (
-          <div
-            className={cn(MARKDOWN_BODY_CLASSES)}
-            dangerouslySetInnerHTML={{ __html: bodyHtml }}
-            // Rich text headings/lists keep readable point sizes on paper.
-            style={{ fontSize: '11pt' }}
-          />
-        ) : (
-          <p style={{ fontSize: '11pt', color: '#999' }}>
-            {translate(locale, 'coverLetter.print.emptyContent')}
-          </p>
-        )}
-      </div>
-    </div>
+    <CoverLetterSheet
+      className="cover-letter-print"
+      settings={settings}
+      personalInfo={personalInfo}
+      bodyHtml={renderMarkdownHtml(coverLetter)}
+      dateText={dateText}
+      nameFallback={translate(locale, 'resume.defaults.name')}
+      emptyText={translate(locale, 'coverLetter.print.emptyContent')}
+    />
   );
 }

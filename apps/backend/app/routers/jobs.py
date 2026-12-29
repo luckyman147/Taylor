@@ -6,7 +6,17 @@ import re
 from fastapi import APIRouter, HTTPException, Query
 
 from app.database import db
-from app.schemas import JobUploadRequest, JobUploadResponse, MobileJobSummary
+from app.schemas import (
+    JobFormatRequest,
+    JobFormatResponse,
+    JobUploadRequest,
+    JobUploadResponse,
+    MobileJobSummary,
+)
+from app.services.job_description_format import (
+    JobDescriptionFormatError,
+    format_job_description,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -355,3 +365,23 @@ async def get_job(job_id: str) -> dict:
         job.setdefault("location", fields["location"])
 
     return job
+
+
+@router.post("/format-description", response_model=JobFormatResponse)
+async def format_description_endpoint(request: JobFormatRequest) -> JobFormatResponse:
+    """Organize raw OCR text from a job-posting image into a clean job description.
+
+    OCR runs client-side; this uses the configured text LLM, so it works with any
+    provider.
+    """
+    try:
+        text = await format_job_description(request.text)
+    except JobDescriptionFormatError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    except Exception as e:
+        logger.error(f"Job description formatting failed: {e}")
+        raise HTTPException(
+            status_code=500,
+            detail="Could not organize the job description. Please try again.",
+        )
+    return JobFormatResponse(text=text)

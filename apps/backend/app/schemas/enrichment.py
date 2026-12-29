@@ -144,6 +144,7 @@ class GenerateProjectBulletsRequest(BaseModel):
     languages: list[str] = Field(default_factory=list)
     readme: str | None = Field(default=None, max_length=10000)
     prompt: str | None = Field(default=None, max_length=2000)
+    resume_id: str | None = None
     output_language: str = "en"
 
 
@@ -151,6 +152,25 @@ class GenerateProjectBulletsResponse(BaseModel):
     """AI-generated bullet points for a project."""
 
     bullets: list[str] = Field(default_factory=list)
+
+
+# ============================================
+# Translate Points Schemas
+# ============================================
+
+
+class TranslatePointsRequest(BaseModel):
+    """Request to translate resume description points between languages."""
+
+    points: list[str] = Field(min_length=1, max_length=50)
+    source_language: str | None = None
+    target_language: str
+
+
+class TranslatePointsResponse(BaseModel):
+    """Translated points, same length and order as the request."""
+
+    points: list[str] = Field(default_factory=list)
 
 
 # ============================================

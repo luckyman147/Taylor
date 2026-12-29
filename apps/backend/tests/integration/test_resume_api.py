@@ -109,6 +109,7 @@ class TestListResumes:
 
     @patch("app.routers.resumes.db", new_callable=AsyncMock)
     async def test_list_excludes_master_by_default(self, mock_db, client):
+        mock_db.get_job_snippets.return_value = {}
         mock_db.list_resumes.return_value = [
             {"resume_id": "master", "is_master": True, "created_at": "2026-01-01", "updated_at": "2026-01-01"},
             {"resume_id": "tailored-1", "is_master": False, "created_at": "2026-01-02", "updated_at": "2026-01-02"},
@@ -122,6 +123,7 @@ class TestListResumes:
 
     @patch("app.routers.resumes.db", new_callable=AsyncMock)
     async def test_list_includes_master_when_requested(self, mock_db, client):
+        mock_db.get_job_snippets.return_value = {}
         mock_db.list_resumes.return_value = [
             {"resume_id": "master", "is_master": True, "created_at": "2026-01-01", "updated_at": "2026-01-01"},
             {"resume_id": "tailored-1", "is_master": False, "created_at": "2026-01-02", "updated_at": "2026-01-02"},
@@ -654,3 +656,141 @@ class TestTemplateSettings:
             "template": "modern",
             "accentColor": "green",
         }
+
+
+class TestCoverLetterSettings:
+    """PATCH /api/v1/resumes/{resume_id}/cover-letter-settings + fetch + PDF"""
+
+    @patch("app.routers.resumes.db", new_callable=AsyncMock)
+    async def test_persists_validated_settings(self, mock_db, client, mock_resume_record):
+        mock_db.get_resume.return_value = mock_resume_record
+        mock_db.update_resume.return_value = mock_resume_record
+
+        async with client:
+            resp = await client.patch(
+                "/api/v1/resumes/res-123/cover-letter-settings",
+                json={
+                    "cover_letter_settings": {
+                        "pageSize": "LETTER",
+                        "headerLayout": "centered",
+                        "fontSize": 12,
+                    }
+                },
+            )
+
+        assert resp.status_code == 200
+        data = resp.json()["cover_letter_settings"]
+        assert data["pageSize"] == "LETTER"
+        assert data["headerLayout"] == "centered"
+        # Defaults are filled in so the stored blob is always complete.
+        assert data["margins"] == {"top": 25, "right": 25, "bottom": 25, "left": 25}
+        args = mock_db.update_resume.await_args.args
+        assert args[0] == "res-123"
+        assert args[1]["metadata"]["cover_letter_settings"]["pageSize"] == "LETTER"
+
+    @pytest.mark.parametrize(
+        "bad",
+        [
+            {"customAccentColor": "red; background:url(x)"},
+            {"fontSize": 99},
+            {"pageSize": "A3"},
+            {"headerLayout": "weird"},
+            {"margins": {"top": 0}},
+        ],
+    )
+    @patch("app.routers.resumes.db", new_callable=AsyncMock)
+    async def test_rejects_out_of_range_values(self, mock_db, bad, client, mock_resume_record):
+        mock_db.get_resume.return_value = mock_resume_record
+
+        async with client:
+            resp = await client.patch(
+                "/api/v1/resumes/res-123/cover-letter-settings",
+                json={"cover_letter_settings": bad},
+            )
+
+        assert resp.status_code == 422
+        mock_db.update_resume.assert_not_called()
+
+    @patch("app.routers.resumes.db", new_callable=AsyncMock)
+    async def test_unknown_resume_returns_404(self, mock_db, client):
+        mock_db.get_resume.return_value = None
+
+        async with client:
+            resp = await client.patch(
+                "/api/v1/resumes/nonexistent/cover-letter-settings",
+                json={"cover_letter_settings": {}},
+            )
+
+        assert resp.status_code == 404
+        mock_db.update_resume.assert_not_called()
+
+    @patch("app.routers.resumes.db", new_callable=AsyncMock)
+    async def test_fetch_includes_cover_letter_settings(
+        self, mock_db, client, mock_resume_record
+    ):
+        mock_db.get_resume.return_value = {
+            **mock_resume_record,
+            "cover_letter_settings": {"accentColor": "green"},
+        }
+
+        async with client:
+            resp = await client.get("/api/v1/resumes", params={"resume_id": "res-123"})
+
+        assert resp.status_code == 200
+        assert resp.json()["data"]["cover_letter_settings"] == {"accentColor": "green"}
+
+    @patch("app.routers.resumes.render_resume_pdf", new_callable=AsyncMock)
+    @patch("app.routers.resumes.db", new_callable=AsyncMock)
+    async def test_pdf_uses_stored_page_size_when_param_missing(
+        self, mock_db, mock_pdf, client, mock_resume_record
+    ):
+        mock_db.get_resume.return_value = {
+            **mock_resume_record,
+            "cover_letter": "Dear team",
+            "cover_letter_settings": {"pageSize": "LETTER"},
+        }
+        mock_pdf.return_value = b"%PDF-1.4"
+
+        async with client:
+            resp = await client.get("/api/v1/resumes/res-123/cover-letter/pdf")
+
+        assert resp.status_code == 200
+        url, page_size = mock_pdf.await_args.args[:2]
+        assert page_size == "LETTER"
+        assert "/print/cover-letter/res-123?pageSize=LETTER" in url
+
+    @patch("app.routers.resumes.render_resume_pdf", new_callable=AsyncMock)
+    @patch("app.routers.resumes.db", new_callable=AsyncMock)
+    async def test_pdf_query_param_overrides_stored_page_size(
+        self, mock_db, mock_pdf, client, mock_resume_record
+    ):
+        mock_db.get_resume.return_value = {
+            **mock_resume_record,
+            "cover_letter": "Dear team",
+            "cover_letter_settings": {"pageSize": "LETTER"},
+        }
+        mock_pdf.return_value = b"%PDF-1.4"
+
+        async with client:
+            resp = await client.get(
+                "/api/v1/resumes/res-123/cover-letter/pdf",
+                params={"pageSize": "A4", "lang": "fr"},
+            )
+
+        assert resp.status_code == 200
+        url, page_size = mock_pdf.await_args.args[:2]
+        assert page_size == "A4"
+        assert url.endswith("?pageSize=A4&lang=fr")
+
+    @patch("app.routers.resumes.render_resume_pdf", new_callable=AsyncMock)
+    @patch("app.routers.resumes.db", new_callable=AsyncMock)
+    async def test_pdf_defaults_to_a4_without_settings(
+        self, mock_db, mock_pdf, client, mock_resume_record
+    ):
+        mock_db.get_resume.return_value = {**mock_resume_record, "cover_letter": "Hi"}
+        mock_pdf.return_value = b"%PDF-1.4"
+
+        async with client:
+            await client.get("/api/v1/resumes/res-123/cover-letter/pdf")
+
+        assert mock_pdf.await_args.args[1] == "A4"

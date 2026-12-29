@@ -325,6 +325,7 @@ class SectionMeta(BaseModel):
     isDefault: bool = True  # True for built-in sections
     isVisible: bool = True  # Whether to show in resume
     order: int = 0  # Display order (0 = first after personalInfo)
+    icon: str | None = None  # Optional icon id picked in the builder
 
 
 class CustomSectionItem(BaseModel):
@@ -616,6 +617,7 @@ class ResumeFetchData(BaseModel):
     title: str | None = None
     is_master: bool = False
     template_settings: dict[str, Any] | None = None
+    cover_letter_settings: dict[str, Any] | None = None
 
 
 class ResumeFetchResponse(BaseModel):
@@ -643,6 +645,7 @@ class ResumeSummary(BaseModel):
     created_at: str
     updated_at: str
     title: str | None = None
+    job_snippet: str | None = None
 
 
 class ResumeListResponse(BaseModel):
@@ -697,6 +700,18 @@ class MobileJobSummary(BaseModel):
     posted_at: str | None = None
     created_at: str
     content_preview: str
+
+
+class JobFormatRequest(BaseModel):
+    """Raw OCR text of a job-posting image to be organized."""
+
+    text: str = Field(..., max_length=20000)
+
+
+class JobFormatResponse(BaseModel):
+    """Organized job description produced from OCR text."""
+
+    text: str
 
 
 class JobUploadResponse(BaseModel):
@@ -927,6 +942,15 @@ class ImproveResumeResponse(BaseModel):
     data: ImproveResumeData
 
 
+class RejectedChange(BaseModel):
+    """A previewed change the user chose to refuse (keep the original)."""
+
+    field_path: str
+    change_type: Literal["added", "removed", "modified"]
+    original_value: str | None = None
+    new_value: str | None = None
+
+
 class ImproveResumeConfirmRequest(BaseModel):
     """Request to confirm and save a tailored resume."""
 
@@ -934,6 +958,7 @@ class ImproveResumeConfirmRequest(BaseModel):
     job_id: str
     improved_data: ResumeData
     improvements: list[ImprovementSuggestion]
+    rejected_changes: list[RejectedChange] = []
 
 
 # Config Models
@@ -1074,6 +1099,11 @@ class ApiKeysUpdateRequest(BaseModel):
     deepseek: str | None = None
     groq: str | None = None
     huggingface: str | None = None
+    mistral: str | None = None
+    cerebras: str | None = None
+    together: str | None = None
+    cohere: str | None = None
+    github: str | None = None
     # Local/self-hosted providers that may sit behind an auth proxy.
     openai_compatible: str | None = None
     ollama: str | None = None
@@ -1299,6 +1329,54 @@ class TemplateSettingsUpdateResponse(BaseModel):
 
     resume_id: str
     template_settings: dict[str, Any]
+
+
+
+class CoverLetterMargins(BaseModel):
+    """Page margins in millimetres for the cover letter."""
+
+    top: float = Field(25, ge=10, le=40)
+    right: float = Field(25, ge=10, le=40)
+    bottom: float = Field(25, ge=10, le=40)
+    left: float = Field(25, ge=10, le=40)
+
+
+class CoverLetterSettings(BaseModel):
+    """Design settings for a resume's cover letter (preview + PDF).
+
+    Mirrors the camelCase wire format of the frontend ``CoverLetterSettings``
+    (``lib/types/cover-letter-settings.ts``). Every field is bounded so the
+    print page can trust persisted values (e.g. ``customAccentColor`` is a hex
+    colour, never arbitrary CSS).
+    """
+
+    pageSize: Literal["A4", "LETTER"] = "A4"
+    margins: CoverLetterMargins = Field(default_factory=CoverLetterMargins)
+    headerFont: Literal["serif", "sans-serif", "mono", "times-roman"] = "serif"
+    bodyFont: Literal["serif", "sans-serif", "mono", "times-roman"] = "serif"
+    fontSize: float = Field(11, ge=8, le=16)
+    lineHeight: int = Field(160, ge=100, le=200)  # percent
+    paragraphSpacing: float = Field(3, ge=0, le=10)  # mm between blocks
+    accentColor: Literal["blue", "green", "orange", "red", "black"] = "black"
+    customAccentColor: str | None = Field(None, pattern=r"^#[0-9a-fA-F]{6}$")
+    headerLayout: Literal["classic", "centered", "right", "minimal"] = "classic"
+    headerRule: Literal["none", "line", "accent"] = "line"
+    showDate: bool = True
+    dateAlign: Literal["left", "right"] = "left"
+    signatureStyle: Literal["none", "line", "script"] = "none"
+
+
+class CoverLetterSettingsUpdateRequest(BaseModel):
+    """Request to persist a resume's cover letter design settings."""
+
+    cover_letter_settings: CoverLetterSettings
+
+
+class CoverLetterSettingsUpdateResponse(BaseModel):
+    """Response after persisting a resume's cover letter design settings."""
+
+    resume_id: str
+    cover_letter_settings: CoverLetterSettings
 
 
 class ResetDatabaseRequest(BaseModel):

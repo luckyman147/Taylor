@@ -15,10 +15,42 @@ const data = {
   summary: 'Hi',
   workExperience: [{ id: 1, title: 'Staff', description: ['Mentored engineers'] }],
   sectionMeta: [
-    { id: 'personalInfo', key: 'personalInfo', displayName: 'Contact', sectionType: 'personalInfo', isDefault: true, isVisible: true, order: 0 },
-    { id: 'summary', key: 'summary', displayName: 'Summary', sectionType: 'text', isDefault: true, isVisible: true, order: 1 },
-    { id: 'education', key: 'education', displayName: 'Education', sectionType: 'itemList', isDefault: true, isVisible: true, order: 3 },
-    { id: 'workExperience', key: 'workExperience', displayName: 'Experience', sectionType: 'itemList', isDefault: true, isVisible: false, order: 2 },
+    {
+      id: 'personalInfo',
+      key: 'personalInfo',
+      displayName: 'Contact',
+      sectionType: 'personalInfo',
+      isDefault: true,
+      isVisible: true,
+      order: 0,
+    },
+    {
+      id: 'summary',
+      key: 'summary',
+      displayName: 'Summary',
+      sectionType: 'text',
+      isDefault: true,
+      isVisible: true,
+      order: 1,
+    },
+    {
+      id: 'education',
+      key: 'education',
+      displayName: 'Education',
+      sectionType: 'itemList',
+      isDefault: true,
+      isVisible: true,
+      order: 3,
+    },
+    {
+      id: 'workExperience',
+      key: 'workExperience',
+      displayName: 'Experience',
+      sectionType: 'itemList',
+      isDefault: true,
+      isVisible: false,
+      order: 2,
+    },
   ],
 } as ResumeData;
 
@@ -50,13 +82,14 @@ describe('SectionRail', () => {
   it('shows a hidden marker for hidden sections and an attention count', () => {
     renderRail();
     const exp = screen.getByRole('button', { name: /Experience/ });
-    expect(exp).toHaveTextContent('builder.redesign.rail.hidden');
+    expect(exp).toHaveAccessibleName(/builder\.redesign\.rail\.hidden/);
     expect(exp).toHaveTextContent('1');
   });
 
   it('reports progress as completed visible sections out of visible total', () => {
     renderRail();
-    expect(screen.getByText('builder.redesign.rail.progress:2/3')).toBeInTheDocument();
+    expect(screen.getByText('2/3')).toBeInTheDocument();
+    expect(screen.getByTitle('builder.redesign.rail.progress:2/3')).toBeInTheDocument();
   });
 
   it('renders as a navigation landmark', () => {

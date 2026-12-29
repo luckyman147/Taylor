@@ -28,9 +28,11 @@ import { DraggableListItem } from '../draggable-list-item';
 interface EducationFormProps {
   data: Education[];
   onChange: (data: Education[]) => void;
+  /** Extra buttons shown inline with the add buttons. */
+  extraActions?: React.ReactNode;
 }
 
-export const EducationForm: React.FC<EducationFormProps> = ({ data, onChange }) => {
+export const EducationForm: React.FC<EducationFormProps> = ({ data, onChange, extraActions }) => {
   const { t } = useTranslations();
 
   // Configure drag-and-drop sensors
@@ -88,7 +90,8 @@ export const EducationForm: React.FC<EducationFormProps> = ({ data, onChange }) 
 
   return (
     <div className="space-y-6">
-      <div className="flex justify-end">
+      <div className="flex justify-end gap-2">
+        {extraActions}
         <Button
           variant="outline"
           size="sm"

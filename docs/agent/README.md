@@ -49,6 +49,7 @@ Generic, reusable guides (Swiss design system, Next.js performance) live in [`..
 | [custom-sections](features/custom-sections.md) | Dynamic sections |
 | [resume-templates](features/resume-templates.md) | Template types and controls |
 | [adding-resume-templates](features/adding-resume-templates.md) | How to add a new template |
+| [cover-letter-design](features/cover-letter-design.md) | Cover letter Design section, settings, PDF parity |
 | [enrichment](features/enrichment.md) | AI enrichment flow |
 | [jd-match](features/jd-match.md) | Job description matching |
 | [career-profile](features/career-profile.md) | My Profile / Personal Career LLM |

@@ -754,7 +754,7 @@ async def _run_turn_core(
     llm_cfg = get_llm_config()
     api_key = llm_cfg.api_key  # already resolved by get_llm_config()
     # For providers that require a key, check it's not empty
-    _PROVIDERS_NEED_KEY = {"openai", "anthropic", "openrouter", "gemini", "deepseek", "groq", "azure_foundry"}
+    _PROVIDERS_NEED_KEY = {"openai", "anthropic", "openrouter", "gemini", "deepseek", "groq", "azure_foundry", "mistral", "cerebras", "together", "cohere", "github"}
     if llm_cfg.provider in _PROVIDERS_NEED_KEY and not api_key:
         _pname = llm_cfg.provider.replace("_", " ").title()
         _err = (

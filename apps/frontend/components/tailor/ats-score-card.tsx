@@ -15,15 +15,15 @@ const SUB_SCORE_LABELS: Record<string, string> = {
 };
 
 function scoreColor(value: number): string {
-  if (value >= 80) return 'text-green-400';
-  if (value >= 60) return 'text-yellow-400';
-  return 'text-red-400';
+  if (value >= 80) return 'text-green-700';
+  if (value >= 60) return 'text-amber-600';
+  return 'text-red-600';
 }
 
 function barColor(value: number): string {
   if (value >= 80) return 'bg-green-500';
-  if (value >= 60) return 'bg-yellow-500';
-  return 'bg-[#fdf3f2]0';
+  if (value >= 60) return 'bg-amber-500';
+  return 'bg-red-500';
 }
 
 function clampWidth(value: number): number {
@@ -34,12 +34,12 @@ function SubScoreRow({ label, value }: { label: string; value: number }) {
   return (
     <div>
       <div className="flex justify-between items-center mb-1">
-        <span className="text-sm text-gray-300">{label}</span>
+        <span className="text-sm text-ink">{label}</span>
         <span className={`text-sm font-semibold tabular-nums ${scoreColor(value)}`}>
           {Number.isFinite(value) ? value.toFixed(1) : '—'}%
         </span>
       </div>
-      <div className="w-full bg-gray-700 rounded-full h-1.5">
+      <div className="w-full bg-[#eef1f8] rounded-full h-1.5">
         <div
           className={`h-1.5 rounded-full transition-all duration-500 ${barColor(value)}`}
           style={{ width: `${clampWidth(value)}%` }}
@@ -54,10 +54,10 @@ export function ATSScoreCard({ atsScore }: ATSScoreCardProps) {
     atsScore;
 
   return (
-    <div className="rounded-lg border border-gray-700 bg-gray-800/60 p-5 space-y-5">
+    <div className="rounded-xl border border-[#e6e3dc] bg-white p-5 space-y-5 shadow-sm">
       {/* Header */}
       <div className="flex items-center justify-between">
-        <h3 className="text-base font-semibold text-white">ATS Score Breakdown</h3>
+        <h3 className="text-base font-semibold text-ink">ATS Score Breakdown</h3>
         <div className="flex items-end gap-1">
           <span className={`text-3xl font-bold tabular-nums ${scoreColor(overall_score)}`}>
             {overall_score.toFixed(1)}%
@@ -66,7 +66,7 @@ export function ATSScoreCard({ atsScore }: ATSScoreCardProps) {
       </div>
 
       {/* Overall bar */}
-      <div className="w-full bg-gray-700 rounded-full h-2">
+      <div className="w-full bg-[#eef1f8] rounded-full h-2">
         <div
           className={`h-2 rounded-full transition-all duration-500 ${barColor(overall_score)}`}
           style={{ width: `${clampWidth(overall_score)}%` }}
@@ -83,14 +83,14 @@ export function ATSScoreCard({ atsScore }: ATSScoreCardProps) {
       {/* Missing keywords */}
       {missing_keywords.length > 0 && (
         <div>
-          <p className="text-xs font-semibold text-gray-400 uppercase tracking-wide mb-2">
+          <p className="text-xs font-semibold text-ink-soft uppercase tracking-wide mb-2">
             Missing Keywords
           </p>
           <div className="flex flex-wrap gap-1.5">
             {missing_keywords.map((kw, i) => (
               <span
                 key={`missing-${i}-${kw}`}
-                className="text-xs bg-red-900/40 border border-red-700/50 text-red-300 rounded px-2 py-0.5"
+                className="text-xs bg-red-50 border border-red-200 text-red-700 rounded px-2 py-0.5"
               >
                 {kw}
               </span>
@@ -102,14 +102,14 @@ export function ATSScoreCard({ atsScore }: ATSScoreCardProps) {
       {/* Injectable keywords */}
       {injectable_keywords.length > 0 && (
         <div>
-          <p className="text-xs font-semibold text-gray-400 uppercase tracking-wide mb-2">
+          <p className="text-xs font-semibold text-ink-soft uppercase tracking-wide mb-2">
             Safe to Add (in your master resume)
           </p>
           <div className="flex flex-wrap gap-1.5">
             {injectable_keywords.map((kw, i) => (
               <span
                 key={`injectable-${i}-${kw}`}
-                className="text-xs bg-blue-900/40 border border-primary/50 text-blue-300 rounded px-2 py-0.5"
+                className="text-xs bg-blue-50 border border-blue-200 text-blue-700 rounded px-2 py-0.5"
               >
                 {kw}
               </span>
@@ -121,13 +121,13 @@ export function ATSScoreCard({ atsScore }: ATSScoreCardProps) {
       {/* Recommendations */}
       {recommendations.length > 0 && (
         <div>
-          <p className="text-xs font-semibold text-gray-400 uppercase tracking-wide mb-2">
+          <p className="text-xs font-semibold text-ink-soft uppercase tracking-wide mb-2">
             Recommendations
           </p>
           <ul className="space-y-1.5">
             {recommendations.map((tip, i) => (
-              <li key={`rec-${i}-${tip.slice(0, 30)}`} className="flex gap-2 text-sm text-gray-300">
-                <span className="text-blue-400 mt-0.5 shrink-0">•</span>
+              <li key={`rec-${i}-${tip.slice(0, 30)}`} className="flex gap-2 text-sm text-ink">
+                <span className="text-blue-600 mt-0.5 shrink-0">•</span>
                 <span>{tip}</span>
               </li>
             ))}

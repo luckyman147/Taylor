@@ -26,6 +26,26 @@ Requirements:
 
 Output plain text only. No JSON, no markdown formatting."""
 
+GENERAL_COVER_LETTER_PROMPT = """Write a short, general introduction cover letter for this candidate. There is NO specific job or company: the letter introduces who the candidate is and what they have built.
+
+IMPORTANT: Write in {output_language}.
+
+Candidate Resume (JSON):
+{resume_data}
+
+Requirements:
+- 120-170 words maximum, 3 short paragraphs
+- Opening: who the candidate is (name, current title or studies, core strengths) in one or two sentences
+- Middle: 2-3 of the candidate's most relevant projects or experiences, named explicitly with what each one is and the real technologies or results shown in the resume
+- Closing: one sentence about what they are looking for, based only on the resume, and availability to talk
+- Greet with a neutral salutation (for example "Dear Hiring Team,"). Do NOT invent a company name, job title or placeholders such as [Company]
+- Do NOT invent information that is not in the resume
+- Tone: confident and natural, not eager
+- Do NOT use em dash ("—") anywhere in the output
+- No headings, no ATS analysis, no meta commentary - the letter ends with the sign-off and the candidate's name
+
+Output plain text only. No JSON, no markdown formatting."""
+
 OUTREACH_MESSAGE_PROMPT = """Generate a cold outreach message for LinkedIn or email about this job opportunity.
 
 IMPORTANT: Write in {output_language}.

@@ -13,6 +13,7 @@ from app.schemas.job_intel import (
     ShouldApplyResponse,
 )
 from app.services import job_intel
+from app.services.improver import extract_job_keywords
 
 logger = logging.getLogger(__name__)
 
@@ -41,15 +42,35 @@ async def _load_job(job_id: str) -> dict[str, Any]:
     raise HTTPException(status_code=404, detail="Job not found")
 
 
+async def _ensure_job_keywords(job: dict[str, Any]) -> dict[str, Any]:
+    """Job keywords, extracting them when the job doesn't carry any yet.
+
+    The tailor flow persists keywords, but the intel panels can open before it
+    has run. ``extract_job_keywords`` is memoized and single-flight, so the
+    panels (and the tailor flow) share one LLM call instead of each starting
+    their own. Failures degrade to ``{}``.
+    """
+    meta = job.get("metadata_json") or {}
+    job_keywords = meta.get("job_keywords") or {}
+    if job_keywords or not job.get("content"):
+        return job_keywords
+    try:
+        return await extract_job_keywords(job["content"])
+    except Exception as e:
+        logger.warning("Job keyword extraction failed for intel panels: %s", e)
+        return {}
+
+
 @router.get("/{job_id}/dna", response_model=JobDnaResponse)
 async def get_job_dna(job_id: str) -> JobDnaResponse:
     """Get job DNA profile, career DNA, and comparison."""
     job = await _load_job(job_id)
 
-    meta = job.get("metadata_json") or {}
-    job_keywords = meta.get("job_keywords") or {}
+    job_keywords = await _ensure_job_keywords(job)
 
-    job_dna = await job_intel.extract_job_dna(job, job_keywords)
+    # Keyword-derived (no extra LLM call): the panel renders as soon as the
+    # shared keyword extraction finishes.
+    job_dna = await job_intel.extract_job_dna(job, job_keywords, use_llm=False)
 
     career_memory = await job_intel._get_career_bundle()
     career_dna = job_intel.build_career_dna(career_memory)
@@ -80,11 +101,10 @@ async def get_hiring_probability(job_id: str) -> HiringProbabilityResponse:
     """Hiring probability: skills, experience, and seniority vs the profile."""
     job = await _load_job(job_id)
 
-    meta = job.get("metadata_json") or {}
-    job_keywords = meta.get("job_keywords") or {}
+    job_keywords = await _ensure_job_keywords(job)
     content = job.get("content", "")
 
-    job_dna = await job_intel.extract_job_dna(job, job_keywords)
+    job_dna = await job_intel.extract_job_dna(job, job_keywords, use_llm=False)
     career_memory = await job_intel._get_career_bundle()
     career_dna = job_intel.build_career_dna(career_memory)
     comparison = job_intel.compare_dna(job_dna, career_dna)

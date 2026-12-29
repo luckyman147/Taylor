@@ -23,6 +23,7 @@ from app.routers import (
     avatar_router,
     chat_router,
     companies_router,
+    competitor_review_router,
     config_router,
     contacts_router,
     discovery_router,
@@ -38,6 +39,7 @@ from app.routers import (
     leads_router,
     mcp_router,
     profile_router,
+    resume_compare_router,
     resume_wizard_router,
     resumes_router,
 )
@@ -149,6 +151,8 @@ app.include_router(leads_router, prefix="/api/v1")
 app.include_router(github_router, prefix="/api/v1")
 app.include_router(profile_router, prefix="/api/v1")
 app.include_router(job_intel_router, prefix="/api/v1")
+app.include_router(competitor_review_router, prefix="/api/v1")
+app.include_router(resume_compare_router, prefix="/api/v1")
 app.include_router(email_router, prefix="/api/v1")
 app.include_router(interview_practice_router, prefix="/api/v1")
 app.include_router(chat_router, prefix="/api/v1")

@@ -117,6 +117,8 @@ def suggest_matched_projects(
     resume_projects: list[dict[str, Any]],
     job_keywords: dict[str, Any],
     limit: int = _MAX_SUGGESTIONS,
+    *,
+    include_unmatched: bool = False,
 ) -> list[tuple[MatchedProject, int]]:
     """Top ``limit`` career projects matching the job, with their scores.
 
@@ -124,9 +126,13 @@ def suggest_matched_projects(
     present in the resume (matched case-insensitively by name) are flagged
     with ``already_in_resume`` so the UI and merge can distinguish "replace
     the bullets" from "add a brand-new entry".
+
+    With ``include_unmatched`` the projects that do not match the job (score 0)
+    follow the matches in their original order, so the user can still pick any
+    of their projects in the picker.
     """
     terms = _keyword_terms(job_keywords)
-    if not terms:
+    if not terms and not include_unmatched:
         return []
     existing_names = _existing_resume_names(resume_projects)
     scored = [
@@ -134,8 +140,9 @@ def suggest_matched_projects(
         for project in career_projects
         if isinstance(project, dict)
     ]
-    scored = [(project, s) for project, s in scored if s > 0]
-    scored.sort(key=lambda item: item[1], reverse=True)
+    if not include_unmatched:
+        scored = [(project, s) for project, s in scored if s > 0]
+    scored.sort(key=lambda item: item[1], reverse=True)  # stable: ties keep order
     suggestions: list[tuple[MatchedProject, int]] = []
     seen_names: set[str] = set()
     for project, score in scored:

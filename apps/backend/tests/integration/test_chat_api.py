@@ -108,7 +108,7 @@ class TestConfirmCancel:
     async def test_confirm_nonexistent_token_returns_404(self, client):
         resp = await client.post(
             "/api/v1/chat/confirm",
-            json={"token": "nonexistent"},
+            json={"token": "nonexistent", "thread_id": "missing-thread"},
         )
         assert resp.status_code == 404
 
@@ -116,7 +116,7 @@ class TestConfirmCancel:
     async def test_cancel_nonexistent_token_returns_404(self, client):
         resp = await client.post(
             "/api/v1/chat/cancel",
-            json={"token": "nonexistent"},
+            json={"token": "nonexistent", "thread_id": "missing-thread"},
         )
         assert resp.status_code == 404
 

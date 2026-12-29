@@ -6,6 +6,7 @@ import hashlib
 import json
 import logging
 import re
+import time
 import unicodedata
 from collections.abc import Awaitable
 from pathlib import Path
@@ -14,9 +15,10 @@ from urllib.parse import quote
 from uuid import uuid4
 
 from fastapi import APIRouter, File, HTTPException, Query, UploadFile
-from fastapi.responses import Response
-from pydantic import ValidationError
+from fastapi.responses import Response, StreamingResponse
+from pydantic import BaseModel, ValidationError
 
+from app.llm import is_transient_llm_error
 from app.config_cache import get_content_language, load_config as _load_config
 from app.database import db
 from app.pdf import render_resume_pdf, PDFRenderError
@@ -49,6 +51,9 @@ from app.schemas import (
     ResumeUploadResponse,
     RawResume,
     SaveAsMasterResponse,
+    CoverLetterSettings,
+    CoverLetterSettingsUpdateRequest,
+    CoverLetterSettingsUpdateResponse,
     TemplateSettingsUpdateRequest,
     TemplateSettingsUpdateResponse,
     UpdateCoverLetterRequest,
@@ -69,6 +74,7 @@ from app.services.improver import (
     verify_diff_result,
     _prepare_keywords_for_prompt,
 )
+from app.services.diff_revert import revert_rejected_changes
 from app.services.mcp.github import get_matched_repos_for_job
 from app.services.refiner import (
     refine_resume,
@@ -81,17 +87,19 @@ from app.schemas.refinement import RefinementConfig
 from app.services.cover_letter import (
     build_fallback_resume_title,
     generate_cover_letter,
+    generate_general_cover_letter,
     generate_outreach_message,
     generate_resume_title,
     strip_ats_analysis,
 )
 from app.services.interview_prep import generate_interview_prep
 from app.services.matched_projects import (
-    generate_project_bullets,
     merge_matched_projects,
     suggest_matched_projects,
 )
 from app.services.skill_presentation import trim_and_group_skills
+from app.services.language_unify import collect_text_refs, unify_resume_language
+from app.prompts.language import resolve_tailoring_language
 from app.services.career_graph import fulfill_profile_from_resume
 from app.prompts import (
     DEFAULT_IMPROVE_PROMPT_ID,
@@ -244,6 +252,15 @@ def _raise_improve_error(
 ) -> NoReturn:
     logger.error("Resume %s failed during %s: %s", action, stage, error)
     raise HTTPException(status_code=500, detail=detail)
+
+
+def _resolve_tailoring_language(resume: dict[str, Any], job: dict[str, Any]) -> str:
+    """One language for the whole tailored resume (setting > resume's own > JD > en)."""
+    data = _get_original_resume_data(resume)
+    sample = " ".join(ref.text for ref in collect_text_refs(copy.deepcopy(data))) if data else ""
+    if not sample:
+        sample = str(resume.get("original_markdown") or resume.get("content") or "")[:4000]
+    return resolve_tailoring_language(sample, str(job.get("content") or ""))
 
 
 def _get_original_resume_data(resume: dict[str, Any]) -> dict[str, Any] | None:
@@ -892,6 +909,7 @@ async def get_resume(resume_id: str = Query(...)) -> ResumeFetchResponse:
             title=resume.get("title"),
             is_master=resume.get("is_master", False),
             template_settings=resume.get("template_settings"),
+            cover_letter_settings=resume.get("cover_letter_settings"),
         ),
     )
 
@@ -919,6 +937,45 @@ async def update_template_settings(
     )
 
 
+def _inherited_design_metadata(resume: dict[str, Any]) -> dict[str, Any] | None:
+    """Design settings a tailored resume inherits from its base resume."""
+    inherited = {
+        key: resume[key]
+        for key in ("template_settings", "cover_letter_settings")
+        if resume.get(key)
+    }
+    return inherited or None
+
+
+@router.patch(
+    "/{resume_id}/cover-letter-settings",
+    response_model=CoverLetterSettingsUpdateResponse,
+)
+async def update_cover_letter_settings(
+    resume_id: str, request: CoverLetterSettingsUpdateRequest
+) -> CoverLetterSettingsUpdateResponse:
+    """Persist a resume's cover letter design settings (stored in resume metadata).
+
+    Same convention as ``template_settings``: per-resume, kept in
+    ``metadata_json`` (no schema migration). The payload is validated/bounded
+    by ``CoverLetterSettings`` because the print page trusts what is stored.
+    """
+    existing = await db.get_resume(resume_id)
+    if not existing:
+        raise HTTPException(status_code=404, detail="Resume not found")
+
+    settings_dict = request.cover_letter_settings.model_dump()
+    updated = await db.update_resume(
+        resume_id, {"metadata": {"cover_letter_settings": settings_dict}}
+    )
+    if not updated:
+        raise HTTPException(status_code=500, detail="Failed to update cover letter settings")
+
+    return CoverLetterSettingsUpdateResponse(
+        resume_id=resume_id, cover_letter_settings=request.cover_letter_settings
+    )
+
+
 @router.get("/list", response_model=ResumeListResponse)
 async def list_resumes(include_master: bool = Query(False)) -> ResumeListResponse:
     """List resumes, optionally including the master resume."""
@@ -927,6 +984,7 @@ async def list_resumes(include_master: bool = Query(False)) -> ResumeListRespons
         resumes = [resume for resume in resumes if not resume.get("is_master", False)]
 
     resumes.sort(key=lambda item: item.get("updated_at", ""), reverse=True)
+    job_snippets = await db.get_job_snippets()
 
     summaries = [
         ResumeSummary(
@@ -938,6 +996,7 @@ async def list_resumes(include_master: bool = Query(False)) -> ResumeListRespons
             created_at=resume.get("created_at", ""),
             updated_at=resume.get("updated_at", ""),
             title=resume.get("title"),
+            job_snippet=job_snippets.get(resume["resume_id"]),
         )
         for resume in resumes
     ]
@@ -978,6 +1037,65 @@ async def get_resume_content(resume_id: str) -> dict:
     }
 
 
+class TranslateResumeRequest(BaseModel):
+    """Resume content to translate (not persisted) and the target language code."""
+
+    resume: ResumeData
+    target_language: str
+
+
+@router.post("/translate")
+async def translate_resume_endpoint(request: TranslateResumeRequest) -> StreamingResponse:
+    """Translate a resume (including section headings) into another language.
+
+    Pure translation: nothing is rewritten or tailored, and nothing is saved -
+    the caller applies the result and persists it through the normal save flow.
+    Streams NDJSON: ``{"type":"progress","done":n,"total":m}`` lines, then one
+    ``{"type":"result","data":<ResumeData>}`` (or ``{"type":"error"}``).
+    """
+    from app.prompts.language import LANGUAGE_NAMES
+    from app.services.translator import translate_resume
+
+    if request.target_language not in LANGUAGE_NAMES:
+        raise HTTPException(status_code=400, detail="Unsupported target language")
+
+    queue: asyncio.Queue[dict[str, Any] | None] = asyncio.Queue()
+
+    async def on_progress(done: int, total: int) -> None:
+        await queue.put({"type": "progress", "done": done, "total": total})
+
+    async def work() -> None:
+        try:
+            translated = await translate_resume(
+                request.resume.model_dump(), request.target_language, on_progress
+            )
+            data = ResumeData.model_validate(translated).model_dump()
+            await queue.put({"type": "result", "data": data})
+        except Exception as e:
+            logger.error(f"Resume translation failed: {e}")
+            busy = is_transient_llm_error(e)
+            await queue.put(
+                {
+                    "type": "error",
+                    "detail": "The AI model is overloaded right now. Please try again in a minute."
+                    if busy
+                    else "Translation failed. Please try again.",
+                }
+            )
+        finally:
+            await queue.put(None)
+
+    async def stream() -> Any:
+        task = asyncio.create_task(work())
+        try:
+            while (event := await queue.get()) is not None:
+                yield json.dumps(event, ensure_ascii=False) + "\n"
+        finally:
+            task.cancel()
+
+    return StreamingResponse(stream(), media_type="application/x-ndjson")
+
+
 @router.post("/improve/preview", response_model=ImproveResumeResponse)
 async def improve_resume_preview_endpoint(
     request: ImproveResumeRequest,
@@ -994,7 +1112,7 @@ async def improve_resume_preview_endpoint(
     if not job:
         raise HTTPException(status_code=404, detail="Job description not found")
 
-    language = get_content_language()
+    language = _resolve_tailoring_language(resume, job)
     prompt_id = request.prompt_id or _get_default_prompt_id()
 
     stage: list[str] = ["load_job_keywords"]
@@ -1109,8 +1227,14 @@ async def _suggest_projects_flow(
         original_projects = []
 
     career_projects = await db.list_career_projects()
+    # Every career project is offered (best matches first, then the rest) so the
+    # user can choose any of them, not only the top keyword matches.
     suggestions = suggest_matched_projects(
-        career_projects, original_projects, job_keywords
+        career_projects,
+        original_projects,
+        job_keywords,
+        limit=len(career_projects) or 1,
+        include_unmatched=True,
     )
 
     warnings: list[str] = []
@@ -1121,32 +1245,22 @@ async def _suggest_projects_flow(
             data=ProjectSuggestionsData(projects=[], warnings=warnings),
         )
 
-    try:
-        bullets = await generate_project_bullets(
-            [match.project for match, _score in suggestions], job_keywords, language
-        )
-    except Exception as e:
-        logger.warning("Suggestion bullet generation failed: %s", e)
-        bullets = {}
-
+    # The picker only needs names and scores, so no LLM call happens here: it
+    # opens as soon as keywords are ready. Bullets are written (once) for the
+    # projects the user actually selects, in ``merge_matched_projects`` during
+    # the preview. Projects already in the resume show their current bullets.
     for match, score in suggestions:
         project = match.project
         name = str(project.get("name") or "").strip()
         if not name:
             continue
-        entry_bullets = bullets.get(name.casefold())
-        if entry_bullets is None:
-            # No LLM output (off, failed, or malformed): reuse the resume's
-            # existing bullets when the project already ships in it, otherwise
-            # offer it with an empty description the UI can flag.
-            if match.already_in_resume:
-                entry_bullets = [
-                    str(b)
-                    for b in (project.get("description") or [])
-                    if str(b).strip()
-                ]
-            else:
-                entry_bullets = []
+        entry_bullets: list[str] = []
+        if match.already_in_resume:
+            entry_bullets = [
+                str(b)
+                for b in (project.get("description") or [])
+                if str(b).strip()
+            ]
         suggestions_payload.append(
             ProjectSuggestion(
                 name=name,
@@ -1159,11 +1273,6 @@ async def _suggest_projects_flow(
                 description=entry_bullets,
             )
         )
-        if not entry_bullets and not match.already_in_resume:
-            warnings.append(
-                f"No description could be drafted for '{name}' "
-                "(LLM unavailable) — it will be skipped unless already in your resume."
-            )
 
     return ProjectSuggestionsResponse(
         request_id=str(uuid4()),
@@ -1185,6 +1294,7 @@ async def _improve_preview_flow(
     ``stage`` is a single-element list mutated in place so the caller's
     exception handler can report the phase that actually failed.
     """
+    flow_start = time.perf_counter()
     job_keywords = job.get("job_keywords")
     job_keywords_hash = job.get("job_keywords_hash")
     content_hash = _hash_job_content(job["content"])
@@ -1230,6 +1340,10 @@ async def _improve_preview_flow(
                 request.job_id,
                 e,
             )
+    logger.info(
+        "Tailor timing: keywords %.1fs (since start)",
+        time.perf_counter() - flow_start,
+    )
     original_resume_data = _get_original_resume_data(resume)
     # Collect warnings throughout the process
     response_warnings: list[str] = []
@@ -1246,41 +1360,56 @@ async def _improve_preview_flow(
     if original_resume_data:
         stage[0] = "plan_skill_targets"
         skill_targets: list[dict[str, Any]] = []
-        try:
-            raw_skill_plan = await generate_skill_target_plan(
-                original_resume_data=original_resume_data,
-                job_description=job["content"],
-                job_keywords=job_keywords,
-                language=language,
-            )
-            verified_skill_plan = verify_skill_target_plan(
-                raw_skill_plan,
-                original_resume_data=original_resume_data,
-                job_keywords=job_keywords,
-                job_description=job["content"],
-            )
-            accepted_targets = verified_skill_plan.get("accepted", [])
-            if isinstance(accepted_targets, list):
-                skill_targets = [
-                    target
-                    for target in accepted_targets
-                    if isinstance(target, dict)
-                ]
-            rejected_targets = verified_skill_plan.get("rejected", [])
-            if isinstance(rejected_targets, list) and rejected_targets:
-                response_warnings.append(
-                    f"{len(rejected_targets)} unsupported skill target(s) rejected"
-                )
-        except Exception as e:
-            logger.warning("Skill target planning failed, continuing without it: %s", e)
-            response_warnings.append("Skill target planning failed")
 
-        # Fetch matched GitHub repos for project context
-        try:
-            keywords_str = _prepare_keywords_for_prompt(job_keywords)
-            github_repos = await get_matched_repos_for_job(keywords_str)
-        except Exception as e:
-            logger.debug("Failed to fetch GitHub repos for tailoring: %s", e)
+        async def _plan_skills() -> tuple[list[dict[str, Any]], list[str]]:
+            targets: list[dict[str, Any]] = []
+            warns: list[str] = []
+            try:
+                raw_skill_plan = await generate_skill_target_plan(
+                    original_resume_data=original_resume_data,
+                    job_description=job["content"],
+                    job_keywords=job_keywords,
+                    language=language,
+                )
+                verified_skill_plan = verify_skill_target_plan(
+                    raw_skill_plan,
+                    original_resume_data=original_resume_data,
+                    job_keywords=job_keywords,
+                    job_description=job["content"],
+                )
+                accepted_targets = verified_skill_plan.get("accepted", [])
+                if isinstance(accepted_targets, list):
+                    targets = [t for t in accepted_targets if isinstance(t, dict)]
+                rejected_targets = verified_skill_plan.get("rejected", [])
+                if isinstance(rejected_targets, list) and rejected_targets:
+                    warns.append(
+                        f"{len(rejected_targets)} unsupported skill target(s) rejected"
+                    )
+            except Exception as e:
+                logger.warning(
+                    "Skill target planning failed, continuing without it: %s", e
+                )
+                warns.append("Skill target planning failed")
+            return targets, warns
+
+        async def _fetch_github() -> str:
+            try:
+                keywords_str = _prepare_keywords_for_prompt(job_keywords)
+                return await get_matched_repos_for_job(keywords_str)
+            except Exception as e:
+                logger.debug("Failed to fetch GitHub repos for tailoring: %s", e)
+                return ""
+
+        # The skill plan (LLM) and the GitHub fetch (HTTP) are independent, so
+        # run them together instead of paying for them back to back.
+        (skill_targets, plan_warnings), github_repos = await asyncio.gather(
+            _plan_skills(), _fetch_github()
+        )
+        response_warnings.extend(plan_warnings)
+        logger.info(
+            "Tailor timing: skill_plan+github %.1fs (since start)",
+            time.perf_counter() - flow_start,
+        )
 
         stage[0] = "generate_resume_diffs"
         diff_result = await generate_resume_diffs(
@@ -1320,6 +1449,10 @@ async def _improve_preview_flow(
             len(applied_changes),
             len(rejected_changes),
             len(diff_warnings),
+        )
+        logger.info(
+            "Tailor timing: diffs done %.1fs (since start)",
+            time.perf_counter() - flow_start,
         )
     else:
         # Fallback to full-output mode when no structured data available
@@ -1458,6 +1591,13 @@ async def _improve_preview_flow(
             master_data, improved_data
         )
         response_warnings.extend(restore_warnings)
+
+    # Keep the whole resume in ONE language: the diff generator, the keyword
+    # injection pass and the preserved master text can disagree (e.g. an English
+    # summary over French bullets). No-op without a detected mismatch.
+    stage[0] = "unify_language"
+    improved_data, language_warnings = await unify_resume_language(improved_data, language)
+    response_warnings.extend(language_warnings)
 
     # Deterministic skill presentation: trim to JD-relevant, evidenced skills
     # and group them by category (additional.skillGroups). Runs after
@@ -1600,6 +1740,20 @@ async def improve_resume_confirm_endpoint(
                 detail="Invalid improved resume data. Please retry preview.",
             )
 
+        # The user may refuse individual changes in the review dialog. The hash
+        # gate above validated the full preview; roll the refused ones back now.
+        confirmed_resume_data = request.improved_data
+        if request.rejected_changes:
+            stage = "revert_rejected_changes"
+            improved_data = revert_rejected_changes(
+                _get_original_resume_data(resume),
+                improved_data,
+                [c.model_dump() for c in request.rejected_changes],
+            )
+            confirmed_resume_data = ResumeData.model_validate(improved_data)
+            improved_data = confirmed_resume_data.model_dump()
+            improved_text = json.dumps(improved_data, indent=2)
+
         stage = "calculate_diff"
         response_warnings: list[str] = []
         diff_summary, detailed_changes, diff_error = _calculate_diff_from_resume(
@@ -1630,7 +1784,6 @@ async def improve_resume_confirm_endpoint(
         response_warnings.extend(aux_warnings)
 
         stage = "create_resume"
-        base_template_settings = resume.get("template_settings")
         tailored_resume = await db.create_resume(
             content=improved_text,
             content_type="json",
@@ -1643,11 +1796,7 @@ async def improve_resume_confirm_endpoint(
             outreach_message=outreach_message,
             interview_prep=_serialize_interview_prep(interview_prep),
             title=title,
-            metadata=(
-                {"template_settings": base_template_settings}
-                if base_template_settings
-                else None
-            ),
+            metadata=_inherited_design_metadata(resume),
         )
 
         improvements_payload = [imp.model_dump() for imp in request.improvements]
@@ -1674,7 +1823,7 @@ async def improve_resume_confirm_endpoint(
                 request_id=request_id,
                 resume_id=tailored_resume["resume_id"],
                 job_id=request.job_id,
-                resume_preview=request.improved_data,
+                resume_preview=confirmed_resume_data,
                 improvements=request.improvements,
                 markdownOriginal=resume["content"],
                 markdownImproved=improved_text,
@@ -1718,7 +1867,7 @@ async def improve_resume_endpoint(
     enable_cover_letter = feature_config.get("enable_cover_letter", False)
     enable_outreach = feature_config.get("enable_outreach_message", False)
     enable_interview_prep = feature_config.get("enable_interview_prep", False)
-    language = get_content_language()
+    language = _resolve_tailoring_language(resume, job)
     aux_language = resolve_correspondence_language(job["content"])
 
     try:
@@ -1914,6 +2063,12 @@ async def improve_resume_endpoint(
             )
             response_warnings.extend(restore_warnings)
 
+        # Keep the whole resume in ONE language (see the preview flow).
+        improved_data, language_warnings = await unify_resume_language(
+            improved_data, language
+        )
+        response_warnings.extend(language_warnings)
+
         # Deterministic skill presentation: trim to JD-relevant, evidenced
         # skills and group them by category (additional.skillGroups). Runs
         # after refinement so refiner-injected JD skills survive the trim.
@@ -1958,7 +2113,6 @@ async def improve_resume_endpoint(
         response_warnings.extend(aux_warnings)
 
         # Store the tailored resume with cover letter, outreach message, and title
-        base_template_settings = resume.get("template_settings")
         tailored_resume = await db.create_resume(
             content=improved_text,
             content_type="json",
@@ -1971,11 +2125,7 @@ async def improve_resume_endpoint(
             outreach_message=outreach_message,
             interview_prep=_serialize_interview_prep(interview_prep),
             title=title,
-            metadata=(
-                {"template_settings": base_template_settings}
-                if base_template_settings
-                else None
-            ),
+            metadata=_inherited_design_metadata(resume),
         )
 
         # Store improvement record
@@ -2519,7 +2669,7 @@ async def generate_cover_letter_endpoint(
     resume_id: str,
     request: GenerateContentRequest | None = None,
 ) -> GenerateContentResponse:
-    """Generate a cover letter on-demand for an existing tailored resume.
+    """Generate a cover letter on-demand.
 
     This endpoint allows users to generate a cover letter after a resume has been
     tailored, without needing to re-tailor the entire resume. It requires:
@@ -2531,37 +2681,45 @@ async def generate_cover_letter_endpoint(
     if not resume:
         raise HTTPException(status_code=404, detail="Resume not found")
 
-    # Check if it's a tailored resume (has parent_id)
-    if not resume.get("parent_id"):
-        raise HTTPException(
-            status_code=400,
-            detail="Cover letter can only be generated for tailored resumes. "
-            "Please tailor this resume to a job description first.",
-        )
-
-    # Get improvement record to find the job_id
-    improvement = await db.get_improvement_by_tailored_resume(resume_id)
-    if not improvement:
-        raise HTTPException(
-            status_code=400,
-            detail="No job context found for this resume. "
-            "The resume may have been created before job tracking was implemented.",
-        )
-
-    # Get the job description
-    job = await db.get_job(improvement["job_id"])
-    if not job:
-        raise HTTPException(
-            status_code=404,
-            detail="The associated job description was not found.",
-        )
-
-    # Get resume data
+    # Resume data
     resume_data = resume.get("processed_data")
     if not resume_data:
         raise HTTPException(
             status_code=400,
             detail="Resume has no processed data. Please re-upload the resume.",
+        )
+
+    # Job context is optional: tailored resumes get a job-specific letter,
+    # anything else gets a general "who I am + my projects" introduction.
+    job = None
+    if resume.get("parent_id"):
+        improvement = await db.get_improvement_by_tailored_resume(resume_id)
+        if improvement:
+            job = await db.get_job(improvement["job_id"])
+
+    if job is None:
+        try:
+            content = await generate_general_cover_letter(
+                resume_data,
+                get_content_language(),
+                instruction=request.instruction if request else None,
+            )
+        except Exception as e:
+            logger.error(f"General cover letter generation failed: {e}")
+            if is_transient_llm_error(e):
+                raise HTTPException(
+                    status_code=503,
+                    detail="The AI model is overloaded right now. "
+                    "Please try again in a minute.",
+                )
+            raise HTTPException(
+                status_code=500,
+                detail="Failed to generate cover letter. Please try again.",
+            )
+        await db.update_resume(resume_id, {"cover_letter": content})
+        return GenerateContentResponse(
+            content=content,
+            message="Cover letter generated successfully",
         )
 
     language = resolve_correspondence_language(job["content"])
@@ -2744,11 +2902,17 @@ async def generate_interview_prep_endpoint(
 
 
 @router.get("/{resume_id}/job-description")
-async def get_job_description_for_resume(resume_id: str) -> dict:
+async def get_job_description_for_resume(
+    resume_id: str,
+    ensure_keywords: bool = Query(False),
+) -> dict:
     """Get the job description used to tailor this resume.
 
     This endpoint retrieves the original job description that was used
     to tailor a resume. Only works for tailored resumes (those with parent_id).
+
+    With ``ensure_keywords=true`` and no stored keywords, they are extracted
+    (LLM, memoized) and saved on the job; failures just return an empty list.
     """
     # Get the resume
     resume = await db.get_resume(resume_id)
@@ -2782,6 +2946,32 @@ async def get_job_description_for_resume(resume_id: str) -> dict:
     # Surface company/role/website/industry from the job record.
     # For older jobs the fields may only exist inside job_keywords.
     kw = job.get("job_keywords") or {}
+
+    if ensure_keywords and not kw and (job.get("content") or "").strip():
+        try:
+            kw = await asyncio.wait_for(extract_job_keywords(job["content"]), timeout=45)
+            if kw:
+                await db.update_job(job["job_id"], {"job_keywords": kw})
+        except Exception as e:
+            logger.warning(f"On-demand job keyword extraction failed: {e}")
+            kw = {}
+
+    # Curated keyword list (same sources the backend ATS scorer uses) so the
+    # builder's live score matches instead of treating every JD word as a keyword.
+    curated: list[str] = []
+    seen: set[str] = set()
+    for field in ("required_skills", "preferred_skills", "keywords"):
+        values = kw.get(field) or []
+        if not isinstance(values, list):
+            continue
+        for value in values:
+            if not isinstance(value, str):
+                continue
+            cleaned = value.strip()
+            if cleaned and cleaned.lower() not in seen:
+                seen.add(cleaned.lower())
+                curated.append(cleaned)
+
     return {
         "job_id": job["job_id"],
         "content": job["content"],
@@ -2789,20 +2979,25 @@ async def get_job_description_for_resume(resume_id: str) -> dict:
         "role": job.get("role") or kw.get("role") or "",
         "website": job.get("website") or kw.get("website") or "",
         "industry": job.get("industry") or kw.get("industry") or "",
+        "keywords": curated,
     }
 
 
 @router.get("/{resume_id}/cover-letter/pdf")
 async def download_cover_letter_pdf(
     resume_id: str,
-    pageSize: str = Query("A4", pattern="^(A4|LETTER)$"),
+    pageSize: str | None = Query(None, pattern="^(A4|LETTER)$"),
     lang: str | None = Query(None, pattern="^[a-z]{2}(-[A-Z]{2})?$"),
 ) -> Response:
     """Generate a PDF for a cover letter using headless Chromium.
 
+    The print page loads the persisted ``cover_letter_settings`` itself, so the
+    PDF matches the builder's live preview without any style query params.
+
     Args:
         resume_id: The ID of the resume containing the cover letter
-        pageSize: A4 or LETTER
+        pageSize: A4 or LETTER; overrides the stored setting when given,
+            otherwise the stored ``cover_letter_settings.pageSize`` (default A4)
         lang: locale used for print page translations
     """
     resume = await db.get_resume(resume_id)
@@ -2814,6 +3009,11 @@ async def download_cover_letter_pdf(
         raise HTTPException(
             status_code=404, detail="No cover letter found for this resume"
         )
+
+    if pageSize is None:
+        stored = resume.get("cover_letter_settings")
+        stored_size = stored.get("pageSize") if isinstance(stored, dict) else None
+        pageSize = stored_size if stored_size in ("A4", "LETTER") else "A4"
 
     # Build print URL (same pattern as resume PDF)
     url = f"{settings.frontend_base_url}/print/cover-letter/{resume_id}?pageSize={pageSize}"

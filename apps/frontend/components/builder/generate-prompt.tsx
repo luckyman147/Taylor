@@ -37,7 +37,8 @@ export function GeneratePrompt({
       : t('coverLetter.title');
 
   // Show a different message if resume is not tailored
-  if (!isTailoredResume) {
+  // A general cover letter needs no job; the other documents still do.
+  if (!isTailoredResume && type !== 'cover-letter') {
     return (
       <div
         className={cn(
@@ -80,7 +81,9 @@ export function GeneratePrompt({
           ? t('builder.generatePrompt.interviewPrepDescription')
           : isOutreach
             ? t('builder.generatePrompt.outreachDescription')
-            : t('builder.generatePrompt.coverLetterDescription')}
+            : isTailoredResume
+              ? t('builder.generatePrompt.coverLetterDescription')
+              : t('builder.generatePrompt.coverLetterGeneralDescription')}
       </p>
       <Button onClick={onGenerate} disabled={isGenerating} className="gap-2">
         {isGenerating ? (
@@ -100,7 +103,9 @@ export function GeneratePrompt({
           ? t('builder.generatePrompt.interviewPrepFooter')
           : isOutreach
             ? t('builder.generatePrompt.outreachFooter')
-            : t('builder.generatePrompt.coverLetterFooter')}
+            : isTailoredResume
+              ? t('builder.generatePrompt.coverLetterFooter')
+              : t('builder.generatePrompt.coverLetterGeneralFooter')}
       </p>
     </div>
   );

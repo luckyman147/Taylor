@@ -11,6 +11,11 @@ export type LLMProvider =
   | 'deepseek'
   | 'groq'
   | 'huggingface'
+  | 'mistral'
+  | 'cerebras'
+  | 'together'
+  | 'cohere'
+  | 'github'
   | 'ollama';
 
 // Reasoning-effort levels supported by LiteLLM. `null` (or absent) means
@@ -205,7 +210,7 @@ export const PROVIDER_INFO: Record<
     defaultModel: 'deepseek/deepseek-chat',
     requiresKey: true,
   },
-  gemini: { name: 'Google Gemini', defaultModel: 'gemini-2.0-flash-lite', requiresKey: true },
+  gemini: { name: 'Google Gemini', defaultModel: 'gemini-3.1-flash-lite', requiresKey: true },
   deepseek: { name: 'DeepSeek', defaultModel: 'deepseek-chat', requiresKey: true },
   groq: { name: 'Groq', defaultModel: 'llama-3.3-70b-versatile', requiresKey: true },
   huggingface: {
@@ -214,6 +219,15 @@ export const PROVIDER_INFO: Record<
     requiresKey: true,
     requiresBaseUrl: false,
   },
+  mistral: { name: 'Mistral', defaultModel: 'mistral-small-latest', requiresKey: true },
+  cerebras: { name: 'Cerebras', defaultModel: 'llama-3.3-70b', requiresKey: true },
+  together: {
+    name: 'Together AI',
+    defaultModel: 'meta-llama/Llama-3.3-70B-Instruct-Turbo',
+    requiresKey: true,
+  },
+  cohere: { name: 'Cohere', defaultModel: 'command-a-03-2025', requiresKey: true },
+  github: { name: 'GitHub Models', defaultModel: 'openai/gpt-4o-mini', requiresKey: true },
   ollama: { name: 'Ollama (Local)', defaultModel: 'gemma3:4b', requiresKey: false },
 };
 
@@ -264,6 +278,7 @@ export const PROVIDER_MODELS: Record<LLMProvider, string[]> = {
     'gemini-3.7-flash',
     'gemini-3.6-flash',
     'gemini-3.5-flash',
+    'gemini-3.5-flash-lite',
     'gemini-3.1-flash-lite',
     'gemini-3.1-pro-preview',
     'gemini-3-flash-preview',
@@ -283,6 +298,37 @@ export const PROVIDER_MODELS: Record<LLMProvider, string[]> = {
     'gemma2-9b-it',
     'mixtral-8x7b-32768',
     'qwen-qwq-32b',
+  ],
+  mistral: [
+    'mistral-small-latest',
+    'mistral-medium-latest',
+    'mistral-large-latest',
+    'ministral-8b-latest',
+    'open-mistral-nemo',
+    'magistral-small-latest',
+  ],
+  cerebras: ['llama-3.3-70b', 'llama3.1-8b', 'gpt-oss-120b', 'qwen-3-32b'],
+  together: [
+    'meta-llama/Llama-3.3-70B-Instruct-Turbo',
+    'Qwen/Qwen2.5-7B-Instruct-Turbo',
+    'deepseek-ai/DeepSeek-V3',
+    'moonshotai/Kimi-K2-Instruct',
+    'openai/gpt-oss-120b',
+  ],
+  cohere: [
+    'command-a-03-2025',
+    'command-r-plus-08-2024',
+    'command-r-08-2024',
+    'command-r7b-12-2024',
+  ],
+  github: [
+    'openai/gpt-4o-mini',
+    'openai/gpt-4o',
+    'openai/gpt-4.1-mini',
+    'openai/gpt-4.1',
+    'meta/Llama-3.3-70B-Instruct',
+    'mistral-ai/Mistral-Large-2411',
+    'deepseek/DeepSeek-R1',
   ],
   huggingface: [
     'meta-llama/Llama-3.3-70B-Instruct',
@@ -545,6 +591,11 @@ export type ApiKeyProvider =
   | 'deepseek'
   | 'groq'
   | 'huggingface'
+  | 'mistral'
+  | 'cerebras'
+  | 'together'
+  | 'cohere'
+  | 'github'
   | 'openai_compatible'
   | 'ollama';
 
@@ -576,6 +627,11 @@ export interface ApiKeysUpdateRequest {
   deepseek?: string;
   groq?: string;
   huggingface?: string;
+  mistral?: string;
+  cerebras?: string;
+  together?: string;
+  cohere?: string;
+  github?: string;
   openai_compatible?: string;
   ollama?: string;
 }
@@ -596,6 +652,11 @@ export const API_KEY_PROVIDER_INFO: Record<ApiKeyProvider, { name: string; descr
     deepseek: { name: 'DeepSeek', description: 'DeepSeek chat models' },
     groq: { name: 'Groq', description: 'Llama, Mixtral, Gemma on Groq' },
     huggingface: { name: 'Hugging Face', description: 'Open-source models via Inference API' },
+    mistral: { name: 'Mistral', description: 'Mistral AI hosted models' },
+    cerebras: { name: 'Cerebras', description: 'Very fast Llama / Qwen inference' },
+    together: { name: 'Together AI', description: 'Open-source models on Together' },
+    cohere: { name: 'Cohere', description: 'Command models' },
+    github: { name: 'GitHub Models', description: 'Models via GitHub token (free tier)' },
     openai_compatible: { name: 'OpenAI-Compatible', description: 'Self-hosted / proxy endpoints' },
     ollama: { name: 'Ollama', description: 'Local Ollama server' },
   };

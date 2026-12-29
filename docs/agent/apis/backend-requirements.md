@@ -36,12 +36,17 @@ PUT /config/features       ← {enable_cover_letter?, enable_outreach_message?, 
 ```
 POST /resumes/upload       ← multipart/form-data {file}
                            → {resume_id}
-GET /resumes?resume_id=    → Resume object
+GET /resumes?resume_id=    → Resume object (includes template_settings, cover_letter_settings)
 GET /resumes/list          → [{resume_id, filename, is_master, created_at}]
 PATCH /resumes/{id}        ← ResumeData
 PATCH /resumes/{id}/template-settings
                            ← {template_settings} (per-resume design, stored in resume metadata)
                            → {resume_id, template_settings}
+PATCH /resumes/{id}/cover-letter-settings
+                           ← {cover_letter_settings: CoverLetterSettings} (per-resume cover letter design, stored in resume metadata; validated/bounded, 422 on bad values)
+                           → {resume_id, cover_letter_settings}
+GET /resumes/{id}/cover-letter/pdf?pageSize=&lang=
+                           → application/pdf (styled from stored cover_letter_settings; pageSize optional, overrides the stored size)
 DELETE /resumes/{id}       → {message}
 POST /resumes/{id}/save-as-master
                            → {resume_id, is_master: true}   (promote-only; multi-master)

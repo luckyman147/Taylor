@@ -172,7 +172,7 @@ export function JobDnaPanel({ jobId }: JobDnaPanelProps) {
           {comparison.company.missing.map((c, i) => (
             <span
               key={i}
-              className="text-[10px] px-2 py-0.5 bg-red-50 text-red-700 border border-red-200 rounded"
+              className="text-[10px] px-2 py-0.5 bg-white text-ink-soft border border-dashed border-[#c9c5bc] rounded"
             >
               {c}
             </span>

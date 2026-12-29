@@ -163,6 +163,36 @@ def resolve_correspondence_language(job_description: str) -> str:
     return detect_language(job_description) or "en"
 
 
+def get_explicit_content_language() -> str | None:
+    """The user's explicit content-language setting, or ``None`` when unset."""
+    from app.config_cache import load_config
+
+    config = load_config()
+    raw = (
+        config.get("content_language")
+        if "content_language" in config
+        else config.get("language")
+    )
+    configured = str(raw or "").strip()
+    return configured or None
+
+
+def resolve_tailoring_language(resume_text: str, job_description: str = "") -> str:
+    """Single language the whole tailored resume must be written in.
+
+    An explicit content-language setting wins. When it is unset the resume keeps
+    its own language (detected from its text), then the job description's, then
+    English. Falling straight back to English made tailoring write new text in
+    English over a French resume, leaving a mixed-language result.
+    """
+    return (
+        get_explicit_content_language()
+        or detect_language(resume_text)
+        or detect_language(job_description)
+        or "en"
+    )
+
+
 def detect_language(text: str) -> str | None:
     """Heuristically detect the language of short user-provided text.
 

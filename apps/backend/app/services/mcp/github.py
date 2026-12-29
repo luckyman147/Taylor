@@ -6,6 +6,7 @@ import asyncio
 import base64
 import json
 import logging
+import time
 from pathlib import Path
 
 import httpx
@@ -112,6 +113,63 @@ def _format_repos_for_prompt(repos: list[dict]) -> str:
     return "\n".join(lines)
 
 
+_REPO_CACHE_TTL_SECONDS = 300
+# token -> (monotonic timestamp, normalized repos)
+_REPO_CACHE: dict[str, tuple[float, list[dict]]] = {}
+
+
+async def _fetch_repos(token: str) -> list[dict]:
+    """Fetch the user's repos with their languages, normalized for scoring."""
+    raw_repos = await _github_api(
+        "https://api.github.com/user/repos?per_page=100&sort=updated",
+        token,
+    )
+
+    # Fetch languages in parallel (max 10 concurrent)
+    sem = asyncio.Semaphore(10)
+
+    async def fetch_langs(url: str) -> list[str]:
+        async with sem:
+            try:
+                data = await _github_api(url, token)
+                return list(data.keys())[:8]
+            except Exception:
+                return []
+
+    # Keep one slot per repo so languages stay aligned with their repo even
+    # when some repos have no languages_url.
+    all_langs = await asyncio.gather(
+        *[
+            fetch_langs(r["languages_url"]) if r.get("languages_url") else _no_langs()
+            for r in raw_repos
+        ]
+    )
+
+    repos: list[dict] = []
+    for r, langs in zip(raw_repos, all_langs):
+        if not langs and r.get("language"):
+            langs = [r["language"]]
+
+        topics = r.get("topics", []) or []
+
+        # Skip empty repos
+        if r.get("size", 0) == 0 and not langs and not topics and not r.get("description"):
+            continue
+
+        repos.append({
+            "name": r.get("name", ""),
+            "description": r.get("description", ""),
+            "languages": langs,
+            "topics": topics,
+            "url": r.get("html_url", ""),
+        })
+    return repos
+
+
+async def _no_langs() -> list[str]:
+    return []
+
+
 async def get_matched_repos_for_job(job_keywords: str) -> str:
     """Fetch GitHub repos and return top matches formatted for LLM context.
 
@@ -129,45 +187,14 @@ async def get_matched_repos_for_job(job_keywords: str) -> str:
         if not token:
             return ""
 
-        # Fetch repos
-        raw_repos = await _github_api(
-            "https://api.github.com/user/repos?per_page=100&sort=updated",
-            token,
-        )
-
-        # Fetch languages in parallel (max 10 concurrent)
-        sem = asyncio.Semaphore(10)
-
-        async def fetch_langs(url: str) -> list[str]:
-            async with sem:
-                try:
-                    data = await _github_api(url, token)
-                    return list(data.keys())[:8]
-                except Exception:
-                    return []
-
-        lang_tasks = [fetch_langs(r["languages_url"]) for r in raw_repos if r.get("languages_url")]
-        all_langs = await asyncio.gather(*lang_tasks)
-
-        repos = []
-        for idx, r in enumerate(raw_repos):
-            langs = all_langs[idx] if idx < len(all_langs) else []
-            if not langs and r.get("language"):
-                langs = [r["language"]]
-
-            topics = r.get("topics", []) or []
-
-            # Skip empty repos
-            if r.get("size", 0) == 0 and not langs and not topics and not r.get("description"):
-                continue
-
-            repos.append({
-                "name": r.get("name", ""),
-                "description": r.get("description", ""),
-                "languages": langs,
-                "topics": topics,
-                "url": r.get("html_url", ""),
-            })
+        # The repo list (1 + one language request per repo) rarely changes
+        # between tailoring runs, so reuse it for a few minutes.
+        cached = _REPO_CACHE.get(token)
+        if cached and time.monotonic() - cached[0] < _REPO_CACHE_TTL_SECONDS:
+            repos = cached[1]
+        else:
+            repos = await _fetch_repos(token)
+            _REPO_CACHE[token] = (time.monotonic(), repos)
 
         if not repos:
             return ""

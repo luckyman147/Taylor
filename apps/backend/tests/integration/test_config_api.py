@@ -494,6 +494,41 @@ class TestEncryptedApiKeys:
         # The huggingface token stored in the key store (not the env fallback).
         assert resolve_api_key(stored, "huggingface") == "hf_test-token-123456"
 
+    @pytest.mark.parametrize(
+        "provider", ["mistral", "cerebras", "together", "cohere", "github"]
+    )
+    async def test_new_provider_key_persists_and_resolves(self, provider, keys_env, client):
+        from app.config import load_config_file
+        from app.llm import resolve_api_key
+
+        async with client:
+            r = await client.post(
+                "/api/v1/config/api-keys", json={provider: "test-token-abcd1234"}
+            )
+            assert r.status_code == 200
+            assert r.json()["updated_providers"] == [provider]
+            status = await client.get("/api/v1/config/api-keys")
+            configured = {p["provider"]: p for p in status.json()["providers"]}
+            assert configured[provider]["configured"] is True
+            assert configured[provider]["masked_key"].endswith("1234")
+            stored = load_config_file()
+            await client.delete(f"/api/v1/config/api-keys/{provider}")
+        assert resolve_api_key(stored, provider) == "test-token-abcd1234"
+
+    @pytest.mark.parametrize(
+        "provider", ["mistral", "cerebras", "together", "cohere", "github", "gemini"]
+    )
+    async def test_models_listed_for_provider(self, provider, client):
+        async with client:
+            r = await client.get(f"/api/v1/config/models/{provider}")
+        assert r.status_code == 200
+        assert len(r.json()["models"]) > 0
+
+    async def test_gemini_models_include_flash_lite(self, client):
+        async with client:
+            r = await client.get("/api/v1/config/models/gemini")
+        assert "gemini-3.5-flash-lite" in r.json()["models"]
+
     async def test_delete_single_provider(self, keys_env, client):
         async with client:
             await client.post("/api/v1/config/api-keys", json={"openai": "a", "anthropic": "b"})

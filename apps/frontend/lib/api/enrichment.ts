@@ -192,6 +192,7 @@ export interface GenerateProjectBulletsRequest {
   readme?: string | null;
   prompt?: string;
   output_language?: string;
+  resume_id?: string;
 }
 
 export interface GenerateProjectBulletsResponse {
@@ -213,6 +214,29 @@ export async function generateProjectBullets(
   }
 
   return res.json();
+}
+
+// ============================================
+// Translate Points
+// ============================================
+
+export interface TranslatePointsRequest {
+  points: string[];
+  source_language?: string | null;
+  target_language: string;
+}
+
+/** Translate description points between languages; result matches input length/order. */
+export async function translatePoints(request: TranslatePointsRequest): Promise<string[]> {
+  const res = await apiPost('/enrichment/translate-points', request);
+
+  if (!res.ok) {
+    const data = await res.json().catch(() => ({}));
+    throw new Error(data.detail || `Failed to translate (status ${res.status}).`);
+  }
+
+  const data = await res.json();
+  return data.points;
 }
 
 // ============================================

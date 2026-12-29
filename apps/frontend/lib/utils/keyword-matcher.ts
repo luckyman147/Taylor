@@ -197,6 +197,16 @@ const STOP_WORDS = new Set([
   'i.e',
   'such',
   'via',
+  // French function words and job-posting filler (stored without accents)
+  ...(
+    'avec dans pour les des une qui que sur par est sont mais nous vous ils elles aux ces ses son ' +
+    'leur leurs cette cet plus tout tous toute toutes comme ainsi afin chez entre sans sous vers ' +
+    'aussi dont tres etre avoir faire fait faits peut peuvent votre vos notre nos mon ton lui elle ' +
+    'lors selon alors donc car bien avez avons ete etes pas aux dun dune lun lune nos mes tes ' +
+    'poste postes mission missions profil entreprise equipe equipes recherchons recherche rejoindre ' +
+    'experience experiences competences competence connaissance connaissances capacite maitrise ' +
+    'stage stagiaire sein ainsi ceci cela celui celle'
+  ).split(' '),
 ]);
 
 // Minimum word length to consider as keyword
@@ -206,11 +216,19 @@ const MIN_WORD_LENGTH = 3;
  * Extract significant keywords from text.
  * Filters out stop words, short words, and normalizes to lowercase.
  */
+/** Lowercase and strip accents so "accompagné" stays one word ("accompagne"). */
+function normalizeText(text: string): string {
+  return text
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
+    .toLowerCase();
+}
+
 export function extractKeywords(text: string): Set<string> {
   const keywords = new Set<string>();
 
   // Split by non-word characters (keeps alphanumeric and hyphens)
-  const words = text.toLowerCase().split(/[^a-z0-9-]+/);
+  const words = normalizeText(text).split(/[^a-z0-9-]+/);
 
   for (const word of words) {
     // Skip short words, stop words, and pure numbers
@@ -234,17 +252,16 @@ export function segmentTextByKeywords(
 
   // Split into word and non-word segments while preserving the original text
   // Use the same character set as extractKeywords: letters, digits, and hyphens
-  const parts = text.split(/([^a-zA-Z0-9-]+)/);
+  const parts = text.split(/([^\p{L}\p{N}-]+)/u);
 
   for (const part of parts) {
     if (!part) continue;
 
     // Check if this part is a word (not just whitespace/punctuation)
-    // Must match the same character set as extractKeywords
-    const isWord = /^[a-zA-Z0-9-]+$/.test(part);
+    const isWord = /^[\p{L}\p{N}-]+$/u.test(part);
 
     if (isWord) {
-      const cleanWord = part.toLowerCase().replace(/^-+|-+$/g, '');
+      const cleanWord = normalizeText(part).replace(/^-+|-+$/g, '');
       const isMatch = keywords.has(cleanWord);
       segments.push({ text: part, isMatch });
     } else {
@@ -257,7 +274,32 @@ export function segmentTextByKeywords(
 }
 
 /**
+ * The keyword set to score against. Prefers the curated list the backend
+ * extracted from the JD (what the backend ATS score uses); falls back to the
+ * every-word heuristic when it isn't available (older jobs).
+ */
+export function getJobKeywordSet(
+  jobDescription?: string | null,
+  jobKeywords?: readonly string[] | null
+): Set<string> {
+  const curated = (jobKeywords ?? []).map((k) => k.trim().toLowerCase()).filter(Boolean);
+  if (curated.length > 0) return new Set(curated);
+  return jobDescription && jobDescription.trim() ? extractKeywords(jobDescription) : new Set();
+}
+
+function escapeRegExp(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+/** Whole-word/phrase match (mirrors the backend `_keyword_in_text`). */
+function phraseInText(keyword: string, textLower: string): boolean {
+  return new RegExp(`(?<![a-z0-9_])${escapeRegExp(keyword)}(?![a-z0-9_])`).test(textLower);
+}
+
+/**
  * Calculate match statistics between resume text and JD keywords.
+ * Single plain words use the token set; phrases and keywords with punctuation
+ * (e.g. "machine learning", "node.js", "ci/cd") use a whole-word text match.
  */
 export function calculateMatchStats(
   resumeText: string,
@@ -269,10 +311,13 @@ export function calculateMatchStats(
   matchPercentage: number;
 } {
   const resumeKeywords = extractKeywords(resumeText);
+  const resumeLower = normalizeText(resumeText);
   const matchedKeywords = new Set<string>();
 
   for (const keyword of jdKeywords) {
-    if (resumeKeywords.has(keyword)) {
+    const normalized = normalizeText(keyword);
+    const isPlainWord = /^[a-z0-9-]+$/.test(normalized);
+    if (isPlainWord ? resumeKeywords.has(normalized) : phraseInText(normalized, resumeLower)) {
       matchedKeywords.add(keyword);
     }
   }

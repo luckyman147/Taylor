@@ -132,9 +132,7 @@ export const PersonalInfoForm: React.FC<PersonalInfoFormProps> = ({ data, onChan
   return (
     <div className="space-y-4 rounded-2xl border border-[#e6e3dc] p-6 bg-white shadow-sw-xs">
       <div className="flex items-center justify-between border-b border-[#e6e3dc] pb-2 mb-4">
-        <h3 className="text-lg font-bold uppercase tracking-tight">
-          {t('builder.personalInfo')}
-        </h3>
+        <h3 className="text-lg font-bold uppercase tracking-tight">{t('builder.personalInfo')}</h3>
         <Button
           variant="outline"
           size="sm"

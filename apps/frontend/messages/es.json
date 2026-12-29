@@ -331,6 +331,9 @@
     },
     "sectionHeader": {
       "renameSection": "Renombrar sección",
+      "changeIcon": "Cambiar icono",
+      "chooseIcon": "Elegir un icono",
+      "defaultIcon": "Predeterminado",
       "customTag": "Personalizada",
       "hiddenFromPdfTag": "Oculta en PDF",
       "hideSection": "Ocultar sección",
@@ -340,6 +343,22 @@
       "deleteSection": "Eliminar sección",
       "deleteTitle": "Eliminar sección",
       "deleteDescription": "¿Seguro que quieres eliminar \"{name}\"? Esta acción no se puede deshacer."
+    },
+    "stats": {
+      "words": "{count} palabras",
+      "atsEstimate": "Estimación ATS",
+      "target": "Páginas objetivo",
+      "targetAny": "Cualquiera",
+      "overflow": "El currículum tiene {pages} páginas; tu objetivo es {target}. Acorta las viñetas o reduce el espaciado.",
+      "openDesign": "Abrir diseño",
+      "keywordMatch": "Coincidencia de palabras clave",
+      "sections": "Secciones",
+      "quantification": "Viñetas con cifras",
+      "actionVerbs": "Verbos de acción",
+      "tipQuantify": "Solo {count} de {total} viñetas incluyen números o métricas.",
+      "tipVerbs": "Solo {count} de {total} viñetas empiezan con un verbo de acción fuerte.",
+      "noJobNote": "Estimación basada en la estructura y la calidad de las viñetas. Adapta el currículum a una oferta para añadir la coincidencia de palabras clave.",
+      "estimateNote": "Estimación; la puntuación tras adaptar el currículum puede variar."
     },
     "previewTabs": {
       "resume": "CURRÍCULUM",
@@ -367,7 +386,9 @@
       "coverLetterFooter": "Consejo: adapta primero para mejores resultados.",
       "outreachFooter": "Consejo: manténlo breve y personalizado.",
       "interviewPrepDescription": "Genera preparación para entrevistas según tu currículum adaptado y la descripción del puesto.",
-      "interviewPrepFooter": "Consejo: úsalo después de adaptar el currículum para preparar respuestas veraces basadas en evidencia."
+      "interviewPrepFooter": "Consejo: úsalo después de adaptar el currículum para preparar respuestas veraces basadas en evidencia.",
+      "coverLetterGeneralDescription": "Genera una carta de presentación general: quién eres y los proyectos que has creado, a partir de tu CV. No necesitas una oferta de empleo.",
+      "coverLetterGeneralFooter": "Consejo: adapta tu CV a una oferta para obtener una carta específica."
     },
     "regenerateDialog": {
       "title": "¿Regenerar {title}?",
@@ -466,6 +487,13 @@
       },
       "actions": {
         "addPoint": "Agregar punto",
+        "translate": "Traducir",
+        "translateFrom": "De",
+        "translateTo": "A",
+        "autoDetect": "Detectar",
+        "translating": "Traduciendo…",
+        "translateApply": "Traducir",
+        "translateError": "Error al traducir. Inténtalo de nuevo.",
         "togglePointStyle": "Alternar viñeta"
       },
       "placeholders": {
@@ -802,7 +830,9 @@
       "outreachSaveFailed": "No se pudo guardar el mensaje de contacto. Por favor, inténtalo de nuevo.",
       "coverLetterGenerateFailed": "No se pudo generar la carta de presentación: {error}",
       "outreachGenerateFailed": "No se pudo generar el mensaje de contacto: {error}",
-      "interviewPrepGenerateFailed": "No se pudo generar la preparación de entrevista: {error}"
+      "interviewPrepGenerateFailed": "No se pudo generar la preparación de entrevista: {error}",
+      "translateSuccess": "CV traducido",
+      "translateFailed": "Error al traducir. Inténtalo de nuevo."
     },
     "editorModes": {
       "design": "Design",
@@ -838,12 +868,16 @@
     },
     "actions": {
       "undo": "Deshacer",
+      "redo": "Rehacer",
       "saveAsMaster": "Guardar como currículum maestro",
       "alreadyMaster": "Este currículum ya es un maestro",
       "saveMoreOptions": "Más opciones de guardado",
       "saveAsMasterConfirmTitle": "¿Guardar como currículum maestro?",
       "saveAsMasterConfirmDescription": "Este currículum se convertirá en la base para personalizar futuras solicitudes de empleo. Se conservan los demás currículums maestros.",
-      "saveAsMasterConfirmLabel": "Guardar como currículum maestro"
+      "saveAsMasterConfirmLabel": "Guardar como currículum maestro",
+      "translate": "Traducir",
+      "translating": "Traduciendo…",
+      "translatingProgress": "Traduciendo… {percent}%"
     },
     "projectsDialog": {
       "title": "Añadir proyecto desde perfil",
@@ -917,7 +951,9 @@
         "title": "Secciones",
         "addSection": "Añadir sección",
         "progress": "{done} de {total} completas",
-        "hidden": "Oculta"
+        "hidden": "Oculta",
+        "expand": "Expandir secciones",
+        "collapse": "Contraer secciones"
       },
       "topbar": {
         "documents": "Documentos",
@@ -943,6 +979,44 @@
         "verbs": "Verbos de acción",
         "keywords": "Palabras clave"
       },
+      "import": {
+        "menuItem": "Importar desde otro CV…",
+        "title": "Importar desde otro CV",
+        "body": "Elige un CV y luego las secciones, entradas o proyectos que quieras insertar en este.",
+        "pick": "Elige un CV",
+        "noResumes": "Aún no tienes otros CV.",
+        "failed": "No se pudo cargar ese CV. Inténtalo de nuevo.",
+        "empty": "No hay nada que importar de este CV.",
+        "selectAll": "Seleccionar todo",
+        "insert": "Insertar {count} seleccionado(s)",
+        "inserted": "Insertados {added}, omitidos {skipped} ya presentes.",
+        "sectionButton": "Añadir desde otro CV",
+        "done": "Listo"
+      },
+      "compare": {
+        "title": "Comparar dos CV para este empleo",
+        "body": "Mira qué CV encaja mejor con este empleo, con una puntuación ATS para cada uno.",
+        "pick": "Elige un CV para comparar",
+        "run": "Comparar",
+        "running": "Comparando…",
+        "failed": "La comparación falló. Inténtalo de nuevo.",
+        "keywords": "Coincidencia de palabras clave",
+        "missing": "Faltan",
+        "winner": "Mejor opción: {title}",
+        "tie": "Ambos CV encajan casi igual con este empleo.",
+        "useFromWinner": "Usar elementos del ganador",
+        "sideBySide": "Ver lado a lado"
+      },
+      "sideBySide": {
+        "title": "Comparación lado a lado",
+        "body": "Compara los dos CV uno junto al otro.",
+        "identical": "Los dos CV tienen el mismo contenido.",
+        "differences": "Secciones distintas: {sections}",
+        "failed": "No se pudo cargar ese CV.",
+        "other": "Otro CV",
+        "current": "actual",
+        "custom": "Secciones personalizadas"
+      },
       "tailor": {
         "title": "Adaptar a este empleo",
         "subtitle": "Estos cambios mejorarían más tu coincidencia.",
@@ -950,7 +1024,22 @@
         "fixKeywords": "Añade {count} palabras clave que faltan",
         "fixNumbers": "Añade cifras a {count} viñetas",
         "fixSummary": "Haz tu resumen específico para este empleo",
-        "goTo": "Ir a {section}"
+        "goTo": "Ir a {section}",
+        "reviewTitle": "Revisión de competidores",
+        "reviewBody": "Descubre qué tiene el mejor candidato competidor que tú no, con una puntuación ATS.",
+        "reviewRun": "Ejecutar revisión de competidores",
+        "reviewRunning": "Revisando…",
+        "reviewFailed": "La revisión falló. Inténtalo de nuevo.",
+        "reviewWeak": "Por qué un reclutador podría descartarte",
+        "reviewCompetitor": "Lo que tiene el mejor competidor",
+        "reviewLevel": "Donde ya estás al mismo nivel",
+        "reviewChanges": "Cambios exactos",
+        "reviewSummary": "Resumen mejorado",
+        "reviewConfirm": "Confirmar antes de usar",
+        "reviewAts": "Puntuación ATS (estimada)",
+        "reviewBefore": "Antes",
+        "reviewAfter": "Después",
+        "reviewTips": "Para subir aún más tu puntuación"
       },
       "editor": {
         "emptyTitle": "Empieza tu currículum",
@@ -1055,6 +1144,20 @@
     "noApiKeyMessage": "> No hay clave API configurada. La personalización requiere un proveedor LLM.",
     "configureApiKey": "Configurar clave API",
     "configureApiKeyFirst": "Configura primero la clave API",
+    "image": {
+      "uploadImage": "Subir imagen",
+      "reading": "Leyendo la imagen… {progress}%",
+      "organizing": "Organizando la descripción del puesto…",
+      "waitForImage": "Espera a que termine el procesamiento de la imagen.",
+      "hint": "Consejo: copia una imagen de la oferta y pulsa Ctrl+V en esta página, o arrástrala al cuadro.",
+      "tooLarge": "La imagen es demasiado grande (máx. 10 MB).",
+      "unsupportedType": "Tipo de imagen no compatible. Usa PNG, JPG o WebP.",
+      "noText": "No se encontró texto legible en la imagen.",
+      "notJobPosting": "Esta imagen no parece una oferta de empleo.",
+      "ocrFailed": "No se pudo leer la imagen. Prueba con otra o pega el texto.",
+      "organizeFailed": "No se pudo organizar el texto automáticamente, así que se añadió el texto extraído tal cual. Revísalo.",
+      "lowConfidence": "La imagen era difícil de leer. Revisa el texto con atención."
+    },
     "charactersCount": "{count} caracteres",
     "footerTagline": "MOTOR DE OPTIMIZACIÓN CON IA",
     "diffModal": {
@@ -1079,6 +1182,9 @@
       "awardChanges": "Cambios en premios",
       "rejectButton": "Rechazar y regenerar",
       "confirmButton": "Confirmar y guardar",
+      "useNew": "Usar el nuevo",
+      "keepOriginal": "Mantener el original",
+      "keptCount": "{count} se mantienen como original",
       "warningsTitle": "Advertencias de refinamiento"
     },
     "regenerateDialog": {
@@ -1100,18 +1206,29 @@
       "failedToPreview": "No se pudo previsualizar el currículum. Revisa tu clave API en Configuración e inténtalo de nuevo.",
       "failedToConfirm": "No se pudieron aplicar los cambios. Inténtalo de nuevo."
     },
+    "tab": {
+      "tailoring": "Personalizando…",
+      "input": "Se requiere tu acción",
+      "ready": "CV listo"
+    },
     "projectsPicker": {
       "title": "Elige proyectos para tu currículum personalizado",
-      "subtitle": "Conserva tu sección de Proyectos actual o elige proyectos que coincidan con el puesto para reemplazarla.",
+      "subtitle": "Conserva tu sección de Proyectos actual o elige cualquiera de tus proyectos para reemplazarla.",
       "modeKeep": "Mantener mis proyectos actuales",
       "modeKeepHint": "Tu sección de Proyectos se mantiene exactamente igual.",
       "modeChoose": "Elegir proyectos de reemplazo",
-      "modeChooseHint": "Reemplaza tu sección de Proyectos con hasta 4 proyectos que coincidan con el puesto.",
+      "modeChooseHint": "Reemplaza tu sección de Proyectos con hasta 4 de tus proyectos (primero los que mejor encajan con el puesto).",
       "keepNote": "No se añadirán ni reemplazarán proyectos. Tu sección de Proyectos se mantiene exactamente igual.",
       "matchScore": "Coincidencia",
       "inResume": "Ya está en el currículum",
       "noDescription": "No se pudo redactar una descripción para este proyecto (LLM no disponible).",
       "selectHint": "Selecciona hasta {count} proyectos",
+      "bestMatches": "Mejores coincidencias para este puesto",
+      "otherProjects": "Tus otros proyectos",
+      "noMatches": "Ninguno de tus proyectos coincide con las palabras clave del puesto, pero puedes elegir cualquiera.",
+      "searchPlaceholder": "Buscar en tus proyectos…",
+      "clearSearch": "Borrar búsqueda",
+      "noSearchResults": "Ningún proyecto coincide con tu búsqueda.",
       "skip": "Usar las mejores coincidencias automáticamente",
       "tailorWithSelection": "Personalizar con la selección",
       "tailorWithCurrent": "Personalizar sin cambiar proyectos"
@@ -1514,7 +1631,39 @@
     "print": {
       "emptyContent": "No hay contenido de carta de presentación."
     },
-    "copied": "¡Copiado!"
+    "copied": "¡Copiado!",
+    "design": {
+      "title": "Diseño de la carta de presentación",
+      "layoutGroup": "Diseño de página",
+      "accentBlack": "Negro",
+      "paragraphSpacing": "Espaciado entre párrafos (mm)",
+      "headerLayout": "Bloque del remitente",
+      "headerLayouts": {
+        "classic": "Izquierda",
+        "centered": "Centrado",
+        "right": "Derecha",
+        "minimal": "Compacto"
+      },
+      "headerRule": "Línea del encabezado",
+      "headerRules": {
+        "none": "Ninguna",
+        "line": "Línea",
+        "accent": "Acento"
+      },
+      "showDate": "Mostrar fecha",
+      "dateAlign": "Posición de la fecha",
+      "dateAligns": {
+        "left": "Izquierda",
+        "right": "Derecha"
+      },
+      "signature": "Firma",
+      "signatures": {
+        "none": "Ninguna",
+        "line": "Línea",
+        "script": "Manuscrita"
+      },
+      "signatureHint": "Añade tu nombre bajo la carta. Elige Ninguna si el texto ya termina con tu nombre."
+    }
   },
   "outreach": {
     "title": "Mensaje de Contacto",
@@ -2397,7 +2546,15 @@
       "difficulty": "Dificultad",
       "difficultyEasy": "Fácil",
       "difficultyMedium": "Media",
-      "difficultyHard": "Difícil"
+      "difficultyHard": "Difícil",
+      "suggestProjects": "Suggest Projects",
+      "projectIdeas": "Project Ideas",
+      "projectIdeasDescription": "AI-generated project ideas to strengthen your portfolio, based on your skills and career goals.",
+      "projectIdeasLoading": "Generating project ideas…",
+      "projectIdeasContextLabel": "What kind of projects interest you?",
+      "projectIdeasContextPlaceholder": "e.g. AI tools, open-source, full-stack apps, mobile games…",
+      "saveAsFuture": "Save as Future Project",
+      "saved": "Saved"
     },
     "market": {
       "title": "Posición en el mercado",
@@ -2440,6 +2597,12 @@
         "q2": "Which skill should I learn next?",
         "q3": "How can I improve my interview-to-accepted rate?",
         "q4": "What salary should I target?"
+      },
+      "confirm": {
+        "pendingAction": "Tool Execution Confirmation Required",
+        "execute": "Confirm & Execute",
+        "cancel": "Cancel",
+        "arguments": "Show Arguments"
       }
     },
     "education": {
@@ -2494,7 +2657,23 @@
       "search": "Buscar proyectos…",
       "noResults": "Ningún proyecto coincide con tu búsqueda.",
       "repoSearch": "Buscar repositorios…",
-      "noRepoResults": "Ningún repositorio coincide con tu búsqueda."
+      "noRepoResults": "Ningún repositorio coincide con tu búsqueda.",
+      "status": {
+        "label": "Status",
+        "completed": "Completed",
+        "in_progress": "In Progress",
+        "future": "Future"
+      },
+      "statusFilter": {
+        "all": "All",
+        "completed": "Completed",
+        "in_progress": "In Progress",
+        "future": "Future"
+      },
+      "attachments": "Attachments",
+      "uploadAttachment": "Upload file",
+      "selected": "{count} selected",
+      "bulkDelete": "Delete {count}"
     },
     "achievements": {
       "title": "Logros",
@@ -2755,5 +2934,37 @@
       "title": "Aún no hay mensajes",
       "description": "Envía correos desde las páginas de Empresas o Contactos y vuelve aquí para seguir las respuestas."
     }
+  },
+  "onboarding": {
+    "step": "Step {current} of {total}",
+    "llm": {
+      "title": "Connect an AI provider",
+      "description": "Taylor uses an LLM to parse and tailor your resume. Pick a provider and add your key.",
+      "provider": "Provider",
+      "model": "Model",
+      "baseUrl": "Base URL",
+      "apiKey": "API key",
+      "keyRequired": "An API key is required for this provider.",
+      "baseRequired": "A base URL is required for this provider.",
+      "testing": "Testing connection...",
+      "testFailed": "Connection test failed. Check your key and model.",
+      "saveContinue": "Save and continue",
+      "skip": "Skip for now",
+      "skipHint": "No key? You can still build your profile manually (personal info, education, certifications...) and add a key later in Settings."
+    },
+    "github": {
+      "title": "Connect GitHub (optional)",
+      "description": "Import your repositories as projects. You can skip this and connect later from your profile.",
+      "connect": "Connect GitHub",
+      "unavailable": "GitHub connection is unavailable right now. You can set it up later.",
+      "skipToUpload": "Skip and upload my resume",
+      "skipToProfile": "Skip and edit my profile",
+      "tokenLabel": "Or paste a GitHub personal access token",
+      "tokenConnect": "Connect",
+      "tokenFailed": "Could not connect with that token.",
+      "connected": "Connected to GitHub as {user}."
+    },
+    "stepLlm": "AI provider",
+    "stepGithub": "GitHub (optional)"
   }
 }

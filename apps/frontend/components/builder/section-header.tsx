@@ -19,6 +19,22 @@ import {
   Rocket,
   Sparkles,
   LayoutTemplate,
+  Shapes,
+  Award,
+  Globe,
+  Languages,
+  Code,
+  Wrench,
+  Heart,
+  BookOpen,
+  Trophy,
+  Star,
+  Users,
+  Lightbulb,
+  Layers,
+  Medal,
+  Palette,
+  Target,
 } from 'lucide-react';
 import type { SectionMeta } from '@/components/dashboard/resume-component';
 import { useTranslations } from '@/lib/i18n';
@@ -31,6 +47,8 @@ interface SectionHeaderProps {
   canDelete: boolean;
   /** Start expanded (used when a single section is focused). */
   defaultExpanded?: boolean;
+  /** Enables the icon picker; receives the chosen icon id (undefined = default). */
+  onIconChange?: (icon: string | undefined) => void;
   children?: React.ReactNode;
 }
 
@@ -48,8 +66,37 @@ export const SECTION_ICONS: Record<string, React.ComponentType<{ className?: str
   additional: Sparkles,
 };
 
+/** Predefined icons a section can be given in the builder. */
+export const SELECTABLE_ICONS: Record<string, React.ComponentType<{ className?: string }>> = {
+  user: User,
+  document: FileText,
+  briefcase: Briefcase,
+  education: GraduationCap,
+  rocket: Rocket,
+  sparkles: Sparkles,
+  award: Award,
+  globe: Globe,
+  languages: Languages,
+  code: Code,
+  wrench: Wrench,
+  heart: Heart,
+  book: BookOpen,
+  trophy: Trophy,
+  star: Star,
+  users: Users,
+  lightbulb: Lightbulb,
+  layers: Layers,
+  medal: Medal,
+  palette: Palette,
+  target: Target,
+  layout: LayoutTemplate,
+};
+
 export const getSectionIcon = (section: SectionMeta): React.ComponentType<{ className?: string }> =>
-  SECTION_ICONS[section.key] ?? SECTION_ICONS[section.id] ?? LayoutTemplate;
+  (section.icon ? SELECTABLE_ICONS[section.icon] : undefined) ??
+  SECTION_ICONS[section.key] ??
+  SECTION_ICONS[section.id] ??
+  LayoutTemplate;
 
 /**
  * Render the icon element for a section (avoids creating components during render).
@@ -80,6 +127,7 @@ export const SectionHeader: React.FC<SectionHeaderProps> = ({
   onToggleVisibility,
   canDelete,
   defaultExpanded,
+  onIconChange,
   children,
 }) => {
   const { t } = useTranslations();
@@ -87,6 +135,7 @@ export const SectionHeader: React.FC<SectionHeaderProps> = ({
   const [isEditing, setIsEditing] = useState(false);
   const [editedName, setEditedName] = useState(section.displayName);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+  const [showIconPicker, setShowIconPicker] = useState(false);
 
   const handleStartEdit = () => {
     setEditedName(section.displayName);
@@ -185,6 +234,19 @@ export const SectionHeader: React.FC<SectionHeaderProps> = ({
         {/* Controls */}
         {!isEditing ? (
           <div className="flex shrink-0 items-center gap-0.5 pr-2">
+            {onIconChange && (
+              <Button
+                variant="ghost"
+                size="icon"
+                className="h-8 w-8 text-steel-grey"
+                onClick={() => setShowIconPicker((v) => !v)}
+                aria-expanded={showIconPicker}
+                aria-label={t('builder.sectionHeader.changeIcon')}
+                title={t('builder.sectionHeader.changeIcon')}
+              >
+                <Shapes className="h-3.5 w-3.5" />
+              </Button>
+            )}
             {!isPersonalInfo && (
               <Button
                 variant="ghost"
@@ -275,6 +337,48 @@ export const SectionHeader: React.FC<SectionHeaderProps> = ({
           </div>
         )}
       </div>
+
+      {showIconPicker && onIconChange && (
+        <div className="border-t border-[#e6e3dc] px-4 py-3">
+          <div className="mb-2 flex items-center justify-between">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-steel-grey">
+              {t('builder.sectionHeader.chooseIcon')}
+            </span>
+            <button
+              type="button"
+              onClick={() => {
+                onIconChange(undefined);
+                setShowIconPicker(false);
+              }}
+              className="text-xs text-primary hover:underline"
+            >
+              {t('builder.sectionHeader.defaultIcon')}
+            </button>
+          </div>
+          <div className="grid grid-cols-6 gap-1.5 sm:grid-cols-8 md:grid-cols-11">
+            {Object.entries(SELECTABLE_ICONS).map(([id, Icon]) => (
+              <button
+                key={id}
+                type="button"
+                aria-label={id}
+                title={id}
+                aria-pressed={section.icon === id}
+                onClick={() => {
+                  onIconChange(id);
+                  setShowIconPicker(false);
+                }}
+                className={`grid h-9 w-9 place-items-center rounded-lg border transition-colors ${
+                  section.icon === id
+                    ? 'border-primary bg-primary/5 text-primary'
+                    : 'border-border text-ink-soft hover:bg-secondary'
+                }`}
+              >
+                <Icon className="h-4 w-4" />
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
 
       {/* Section Content */}
       {isExpanded && <div className="border-t border-[#e6e3dc] px-4 py-4 md:px-5">{children}</div>}

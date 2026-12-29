@@ -23,9 +23,18 @@ const make = (over: Record<string, unknown> = {}) => {
     onDownload: vi.fn(),
     onTogglePreview: vi.fn(),
     overflow: {
-      canUndo: true, canRedo: true, canReset: true, canSave: true, canSaveAsMaster: true, canRegenerate: true,
-      onUndo: vi.fn(), onRedo: vi.fn(), onReset: vi.fn(), onSave: vi.fn(),
-      onSaveAsMaster: vi.fn(), onRegenerate: vi.fn(),
+      canUndo: true,
+      canRedo: true,
+      canReset: true,
+      canSave: true,
+      canSaveAsMaster: true,
+      canRegenerate: true,
+      onUndo: vi.fn(),
+      onRedo: vi.fn(),
+      onReset: vi.fn(),
+      onSave: vi.fn(),
+      onSaveAsMaster: vi.fn(),
+      onRegenerate: vi.fn(),
     },
     ...over,
   };
@@ -43,9 +52,21 @@ describe('BuilderTopBar', () => {
   it('runs an overflow action and closes the menu', () => {
     const p = make();
     fireEvent.click(screen.getByRole('button', { name: 'builder.redesign.topbar.more' }));
-    fireEvent.click(screen.getByRole('menuitem', { name: /builder.actions.undo/ }));
-    expect(p.overflow.onUndo).toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('menuitem', { name: /common.reset/ }));
+    expect(p.overflow.onReset).toHaveBeenCalled();
     expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+  });
+
+  it('exposes undo, redo, AI regenerate, and save in the header', () => {
+    const p = make();
+    fireEvent.click(screen.getByRole('button', { name: 'builder.actions.undo' }));
+    fireEvent.click(screen.getByRole('button', { name: 'builder.actions.redo' }));
+    fireEvent.click(screen.getByRole('button', { name: 'builder.regenerate.buttonLabel' }));
+    fireEvent.click(screen.getByRole('button', { name: 'common.save' }));
+    expect(p.overflow.onUndo).toHaveBeenCalled();
+    expect(p.overflow.onRedo).toHaveBeenCalled();
+    expect(p.overflow.onRegenerate).toHaveBeenCalled();
+    expect(p.overflow.onSave).toHaveBeenCalled();
   });
 
   it('closes an open menu on Escape', () => {
@@ -72,23 +93,53 @@ describe('BuilderTopBar', () => {
 
   it('hides the mode toggle when showModeToggle is false', () => {
     make({ showModeToggle: false });
-    expect(screen.queryByRole('button', { name: 'builder.redesign.topbar.modeTailor' })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'builder.redesign.topbar.modeTailor' })
+    ).not.toBeInTheDocument();
   });
 
   it('hides Download when the document has none', () => {
     make({ hideDownload: true });
-    expect(screen.queryByRole('button', { name: /builder.redesign.topbar.download/ })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: /builder.redesign.topbar.download/ })
+    ).not.toBeInTheDocument();
   });
 
   it('disables Save as master when it is not allowed', () => {
     make({
       overflow: {
-        canUndo: true, canRedo: true, canReset: true, canSave: true, canSaveAsMaster: false,
-        canRegenerate: true, onUndo: vi.fn(), onRedo: vi.fn(), onReset: vi.fn(), onSave: vi.fn(),
-        onSaveAsMaster: vi.fn(), onRegenerate: vi.fn(),
+        canUndo: true,
+        canRedo: true,
+        canReset: true,
+        canSave: true,
+        canSaveAsMaster: false,
+        canRegenerate: true,
+        onUndo: vi.fn(),
+        onRedo: vi.fn(),
+        onReset: vi.fn(),
+        onSave: vi.fn(),
+        onSaveAsMaster: vi.fn(),
+        onRegenerate: vi.fn(),
       },
     });
     fireEvent.click(screen.getByRole('button', { name: 'builder.redesign.topbar.more' }));
-    expect(screen.getByRole('menuitem', { name: 'builder.redesign.topbar.saveAsMaster' })).toBeDisabled();
+    expect(
+      screen.getByRole('menuitem', { name: 'builder.redesign.topbar.saveAsMaster' })
+    ).toBeDisabled();
+  });
+});
+
+describe('BuilderTopBar modes per document', () => {
+  it('offers Content/Design/Tailor for the resume', () => {
+    make();
+    expect(screen.getByRole('button', { name: 'builder.editorModes.design' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'builder.redesign.topbar.modeTailor' })).toBeTruthy();
+  });
+
+  it('offers only Content/Design for the cover letter', () => {
+    const p = make({ activeDocument: 'cover-letter' });
+    expect(screen.queryByRole('button', { name: 'builder.redesign.topbar.modeTailor' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'builder.editorModes.design' }));
+    expect(p.onModeChange).toHaveBeenCalledWith('design');
   });
 });

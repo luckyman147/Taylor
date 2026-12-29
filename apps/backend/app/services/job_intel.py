@@ -197,11 +197,18 @@ def detect_red_flags(job_content: str, job_keywords: dict[str, Any]) -> dict[str
 async def extract_job_dna(
     job: dict[str, Any],
     job_keywords: dict[str, Any],
+    *,
+    use_llm: bool = True,
 ) -> dict[str, Any]:
     """Extract the job's technical and experience requirements into a structured DNA profile.
 
     Uses LLM when available; falls back to deterministic extraction from job_keywords.
     Result is cached in ``job.metadata_json`` keyed by content hash.
+
+    ``use_llm=False`` skips the LLM call (and any cache writes) and derives the
+    profile from the already-extracted ``job_keywords`` only — used by the
+    interactive panels so they render without an extra LLM round trip. A DNA
+    already cached by a full analysis is still returned.
     """
     job_id = job["job_id"]
     meta = job.get("metadata_json") or {}
@@ -221,7 +228,7 @@ async def extract_job_dna(
         return in_process
 
     # Try LLM extraction
-    if _llm_configured():
+    if use_llm and _llm_configured():
         output_language = get_language_name(get_content_language())
         prompt = JOB_DNA_PROMPT.format(
             job_description=content[:6000],
@@ -260,16 +267,7 @@ async def extract_job_dna(
         if kw not in [t["skill"] for t in technical]:
             technical.append({"skill": kw, "weight": 5})
 
-    seniority = (job_keywords.get("seniority_level") or "").lower()
-    if "senior" in seniority:
-        experience = [
-            {"domain": "backend", "level": "high"},
-            {"domain": "architecture", "level": "medium"},
-        ]
-    elif "junior" in seniority or "entry" in seniority:
-        experience = [{"domain": "backend", "level": "low"}]
-    else:
-        experience = [{"domain": "backend", "level": "medium"}]
+    experience = _infer_job_experience(job, job_keywords)
 
     company: list[str] = []
     content_lower = content.lower()
@@ -288,12 +286,74 @@ async def extract_job_dna(
         "company": _normalize_company_tags(company),
     }
 
+    if not use_llm:
+        # Instant, keyword-derived profile: don't persist it, so a later full
+        # (LLM) analysis isn't shadowed by this coarser result.
+        return result
+
     _DNA_PROCESS_CACHE[ch] = result
     await db.update_job(
         job_id,
         {"job_dna": result, "job_dna_hash": ch},
     )
     return result
+
+
+# Experience domain -> evidence keywords. Shared by the career side (substring
+# match on titles/skills) and the job side (whole-word match on skills/role).
+_DOMAIN_KEYWORDS: dict[str, list[str]] = {
+    "backend": ["backend", "server", "api", "microservice", "database", "node", "python", "java", "go", "rust", "c#", "dotnet", "fastapi", "nestjs", "spring"],
+    "frontend": ["frontend", "ui", "react", "vue", "css", "html", "angular", "svelte", "next"],
+    "mobile": ["mobile", "ios", "android", "flutter", "react native"],
+    "devops": ["devops", "infrastructure", "ci/cd", "kubernetes", "docker", "aws", "gcp", "azure"],
+    "architecture": ["architect", "system", "design", "platform"],
+    "leadership": ["lead", "manager", "director", "head", "senior"],
+    "data": ["data", "ml", "machine learning", "ai", "analytics"],
+}
+
+
+def _infer_job_experience(
+    job: dict[str, Any], job_keywords: dict[str, Any]
+) -> list[dict[str, str]]:
+    """Experience domains the job asks for, from its extracted skills and role.
+
+    Whole-word matching only (substring matching on a full description gives
+    false hits like "ai" in "maintain"). Returns an empty list when nothing
+    matches, so the comparison stays neutral instead of inventing a domain.
+    """
+    evidence: list[str] = []
+    for key in ("required_skills", "preferred_skills", "keywords"):
+        evidence.extend(
+            s.lower() for s in job_keywords.get(key) or [] if isinstance(s, str)
+        )
+    for raw in (job_keywords.get("role"), job.get("title"), job.get("role")):
+        if isinstance(raw, str) and raw.strip():
+            evidence.append(raw.lower())
+    text = " | ".join(evidence)
+
+    counts: dict[str, int] = {}
+    for domain, words in _DOMAIN_KEYWORDS.items():
+        if domain in ("leadership", "architecture"):
+            continue  # seniority-ish words say little about domain experience
+        hits = sum(
+            1
+            for word in words
+            if re.search(rf"(?<![a-z0-9]){re.escape(word)}(?![a-z0-9])", text)
+        )
+        if hits:
+            counts[domain] = hits
+
+    seniority = (job_keywords.get("seniority_level") or "").lower()
+    if "senior" in seniority or "lead" in seniority or "principal" in seniority:
+        level = "high"
+    elif "junior" in seniority or "entry" in seniority or "intern" in seniority:
+        level = "low"
+    else:
+        level = "medium"
+    return [
+        {"domain": d, "level": level}
+        for d, _ in sorted(counts.items(), key=lambda item: -item[1])
+    ]
 
 
 def build_career_dna(career_data: dict[str, Any]) -> dict[str, Any]:
@@ -308,15 +368,7 @@ def build_career_dna(career_data: dict[str, Any]) -> dict[str, Any]:
         technical.append({"skill": skill.get("name", ""), "level": level})
 
     # Experience domains from work experience titles AND skills
-    domain_keywords: dict[str, list[str]] = {
-        "backend": ["backend", "server", "api", "microservice", "database", "node", "python", "java", "go", "rust", "c#", "dotnet", "fastapi", "nestjs", "spring"],
-        "frontend": ["frontend", "ui", "react", "vue", "css", "html", "angular", "svelte", "next"],
-        "mobile": ["mobile", "ios", "android", "flutter", "react native"],
-        "devops": ["devops", "infrastructure", "ci/cd", "kubernetes", "docker", "aws", "gcp", "azure"],
-        "architecture": ["architect", "system", "design", "platform"],
-        "leadership": ["lead", "manager", "director", "head", "senior"],
-        "data": ["data", "ml", "machine learning", "ai", "analytics"],
-    }
+    domain_keywords = _DOMAIN_KEYWORDS
 
     domains: dict[str, int] = {}
     # Infer from work experience titles

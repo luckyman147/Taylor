@@ -164,6 +164,93 @@ describe('useUndoHistory', () => {
     expect(restored).toEqual({ value: 1 });
   });
 
+  describe('redo', () => {
+    it('re-applies an undone state and makes it undoable again', () => {
+      const { result } = renderHook(() => useUndoHistory<string>({ coalesceMs: 0 }));
+
+      act(() => {
+        result.current.push('v1'); // state before editing to v2
+      });
+
+      let restored: string | null = null;
+      act(() => {
+        restored = result.current.undo('v2');
+      });
+      expect(restored).toBe('v1');
+      expect(result.current.canRedo).toBe(true);
+
+      act(() => {
+        restored = result.current.redo('v1');
+      });
+      expect(restored).toBe('v2');
+      expect(result.current.canRedo).toBe(false);
+      expect(result.current.canUndo).toBe(true);
+
+      act(() => {
+        restored = result.current.undo('v2');
+      });
+      expect(restored).toBe('v1');
+    });
+
+    it('is not available when undo was called without the current state', () => {
+      const { result } = renderHook(() => useUndoHistory<string>({ coalesceMs: 0 }));
+
+      act(() => {
+        result.current.push('v1');
+        result.current.undo();
+      });
+
+      expect(result.current.canRedo).toBe(false);
+    });
+
+    it('is cleared by a new edit', () => {
+      const { result } = renderHook(() => useUndoHistory<string>({ coalesceMs: 800 }));
+
+      act(() => {
+        result.current.push('v1');
+      });
+      act(() => {
+        result.current.undo('v2');
+      });
+      expect(result.current.canRedo).toBe(true);
+
+      act(() => {
+        result.current.push('v1');
+      });
+      expect(result.current.canRedo).toBe(false);
+
+      let restored: string | null = 'unset';
+      act(() => {
+        restored = result.current.redo('v1');
+      });
+      expect(restored).toBeNull();
+    });
+
+    it('returns null and changes nothing when there is nothing to redo', () => {
+      const { result } = renderHook(() => useUndoHistory<string>());
+
+      let restored: string | null = 'unset';
+      act(() => {
+        restored = result.current.redo('current');
+      });
+
+      expect(restored).toBeNull();
+      expect(result.current.canUndo).toBe(false);
+    });
+
+    it('is cleared together with the history', () => {
+      const { result } = renderHook(() => useUndoHistory<string>({ coalesceMs: 0 }));
+
+      act(() => {
+        result.current.push('v1');
+        result.current.undo('v2');
+        result.current.clear();
+      });
+
+      expect(result.current.canRedo).toBe(false);
+    });
+  });
+
   it('records a new step immediately after an undo', () => {
     const { result } = renderHook(() => useUndoHistory<string>({ coalesceMs: 800 }));
 

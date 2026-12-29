@@ -614,6 +614,16 @@ class Database:
             result = await session.execute(select(Resume).order_by(Resume.created_at))
             return [self._resume_to_dict(row) for row in result.scalars().all()]
 
+    async def get_job_snippets(self, length: int = 80) -> dict[str, str]:
+        """Map tailored resume id -> leading chars of its job description (one query)."""
+        async with self._session() as session:
+            result = await session.execute(
+                select(Improvement.tailored_resume_id, func.substr(Job.content, 1, length))
+                .join(Job, Job.job_id == Improvement.job_id)
+                .order_by(Improvement.created_at)
+            )
+            return {rid: snippet or "" for rid, snippet in result.all()}
+
     async def set_master_resume(self, resume_id: str) -> bool:
         """Set a resume as master (no unsetting of other masters).
 

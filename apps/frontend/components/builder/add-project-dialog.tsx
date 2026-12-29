@@ -35,6 +35,7 @@ interface AddProjectDialogProps {
   onOpenChange: (open: boolean) => void;
   onAdd: (entry: Project) => void;
   outputLanguage: string;
+  resumeId?: string;
   existingNames: string[];
 }
 
@@ -50,6 +51,7 @@ export const AddProjectDialog: React.FC<AddProjectDialogProps> = ({
   onOpenChange,
   onAdd,
   outputLanguage,
+  resumeId,
   existingNames,
 }) => {
   const { t } = useTranslations();
@@ -137,6 +139,7 @@ export const AddProjectDialog: React.FC<AddProjectDialogProps> = ({
         readme: selected.readme,
         prompt: prompt.trim() || undefined,
         output_language: outputLanguage,
+        resume_id: resumeId,
       });
       setBullets(result.bullets);
     } catch {
